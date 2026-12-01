@@ -1,0 +1,32 @@
+{
+  "name": "subagents-mcp",
+  "version": "0.1.0",
+  "description": "Subscription-only multi-model MCP server: use your Google (Gemini via agy), ChatGPT (Codex), and Claude subscriptions as selectable agents in claude.ai and Claude Code with $0 API billing.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "subagents-mcp": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "http": "node src/cli.js --http",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "claude",
+    "claude-code",
+    "gemini",
+    "antigravity",
+    "codex",
+    "subscription",
+    "multi-agent"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.0"
+  }
+}

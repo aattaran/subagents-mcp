@@ -1,0 +1,103 @@
+# subagents-mcp
+
+**Use your existing Google (Gemini), ChatGPT (Codex), and Claude subscriptions as selectable agents inside Claude Code and `claude.ai` — with \$0 API billing and zero API proxying.**
+
+Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions. `subagents-mcp` exposes your locally signed-in subscription CLIs (`agy`, `codex`, `claude`) over the standard **Model Context Protocol (MCP)** so you can select and message Gemini, Codex, and Claude side by side with multi-turn session resume.
+
+---
+
+## How It Works
+
+```
+Claude Code / Cursor / Antigravity / claude.ai (MCP client)
+        │  MCP (stdio or Streamable HTTP)
+        ▼
+  subagents-mcp  (list_agents / send_to_agent / get_reply)
+        │  strips EVERY *_API_KEY & GOOGLE_APPLICATION_CREDENTIALS
+        │  runs inside an isolated empty 0700 directory
+        ├──► agy    (Google AI subscription — Gemini models, all tool actions denied)
+        ├──► codex  (ChatGPT subscription — read-only sandbox)
+        └──► claude (Claude subscription — read-only plan mode)
+```
+
+### Hard Safety & Cost Guarantees
+- **\$0 API billing by construction:** every `*_API_KEY` environment variable (`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, etc.) and `GOOGLE_APPLICATION_CREDENTIALS` are stripped before spawning any CLI. If you aren't signed in to a subscription, the CLI reports it instead of silently billing an API key.
+- **No workspace mutation:** all runners execute in an isolated empty `0700` directory (`~/.local/state/subagents-mcp/sandbox-cwd`) and fail loudly on startup if it is non-empty.
+- **Hard tool lockout:**
+  - `agy` runs with session-only `--settings` pinning `toolPermission: "request-review"` and denying all 7 wildcard permission categories (`command(*)`, `write_file(*)`, `read_file(*)`, `mcp(*)`, `execute_url(*)`, `download_url(*)`, `read_url(*)`).
+  - `codex` runs with `--sandbox read-only` (and `-c sandbox_mode="read-only"` on resume).
+  - `claude` runs with `--permission-mode plan`.
+- **Multi-turn context:** passing `conversation_id` back to `send_to_agent` resumes the underlying CLI conversation (`--conversation`, `codex exec resume`, `--resume`).
+
+---
+
+## Prerequisites
+
+Install and sign in (via subscription login, **no API keys**) to whichever CLIs you want available — any missing CLI is skipped cleanly at startup:
+
+- **Gemini (Google AI subscription):** [Antigravity CLI (`agy`)](https://antigravity.google) — run `agy` once to sign in, verify with `agy models`.
+- **Codex (ChatGPT subscription):** [OpenAI Codex CLI (`codex`)](https://github.com/openai/codex) — run `codex login`.
+- **Claude (Claude subscription):** [Claude Code CLI (`claude`)](https://docs.anthropic.com/en/docs/claude-code) — run `claude auth login`.
+
+---
+
+## Quick Start
+
+```bash
+git clone <your-repo-url> subagents-mcp
+cd subagents-mcp
+npm install
+
+# Check which subscription agents are detected on this machine
+node src/cli.js --list
+```
+
+### 1. Use in Claude Code (stdio MCP + `/agents`)
+
+Register the MCP server once:
+
+```bash
+claude mcp add subagents -- node /absolute/path/to/subagents-mcp/src/cli.js
+```
+
+Optional — copy the bundled subagent presets so `gemini` and `codex` show up directly in Claude Code's `/agents` picker:
+
+```bash
+mkdir -p ~/.claude/agents
+cp claude-agents/*.md ~/.claude/agents/
+```
+
+### 2. Run over Streamable HTTP (remote clients / tunnels)
+
+```bash
+export SUBAGENTS_TOKEN="$(openssl rand -hex 32)"
+node src/cli.js --http --port 3456
+```
+
+Binds to `127.0.0.1:3456` by default and requires `Authorization: Bearer <token>` on `/mcp` (constant-time verified).
+
+> **Note for `claude.ai` Custom Connectors:** `claude.ai`'s web/mobile Custom Connector requires OAuth 2.1 over HTTPS (e.g. via a Cloudflare Tunnel + OAuth 2.1 provider). Adding built-in single-owner OAuth 2.1 for zero-config `claude.ai` pairing is planned next.
+
+---
+
+## MCP Tools
+
+| Tool | Description |
+|------|-------------|
+| `list_agents` | Lists every discovered subscription agent (`id`, `provider`, `label`, `busy`). |
+| `send_to_agent` | Starts or continues a conversation (`agent`, `message`, optional `conversation_id`). Returns `conversation_id` immediately so long turns never time out MCP calls. |
+| `get_reply` | Long-polls (up to 25s per call) for replies newer than `after` and returns `{ status, replies }`. |
+
+---
+
+## Development & Tests
+
+```bash
+npm test
+```
+
+Runs Node's built-in test runner (`node --test`) across environment sanitization, subprocess runners (with fake CLIs verifying env stripping, argv lockouts, split multibyte UTF-8 streaming, denied tools, and multi-turn resume), and end-to-end stdio + Streamable HTTP MCP flows.
+
+## License
+
+MIT
