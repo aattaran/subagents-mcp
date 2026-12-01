@@ -27,7 +27,7 @@ export function ensureEmptyCwd(baseDir, name = 'sandbox-cwd') {
     return dir;
 }
 
-export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = null, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = null, timeoutMs = DEFAULT_TIMEOUT_MS, onStdoutLine = null }) {
     if (!cwd) throw new Error('runSubprocess requires an explicit cwd');
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('runSubprocess requires a positive timeoutMs');
 
@@ -38,6 +38,7 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
 
         let stdout = '';
         let stderr = '';
+        let lineBuf = '';
         let stdinErr = null;
         let overflowed = false;
         let killed = false;
@@ -49,6 +50,9 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
             settled = true;
             clearTimeout(timer);
             clearTimeout(killTimer);
+            if (onStdoutLine && lineBuf.trim()) {
+                try { onStdoutLine(lineBuf.trim()); } catch {}
+            }
             resolve(result);
         };
 
@@ -75,6 +79,17 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
                     return;
                 }
                 stdout += text;
+                if (onStdoutLine) {
+                    lineBuf += text;
+                    let nl;
+                    while ((nl = lineBuf.indexOf('\n')) !== -1) {
+                        const line = lineBuf.slice(0, nl).trim();
+                        lineBuf = lineBuf.slice(nl + 1);
+                        if (line) {
+                            try { onStdoutLine(line); } catch {}
+                        }
+                    }
+                }
             } else if (stderr.length + text.length > MAX_STREAM_BYTES) {
                 stderr = (stderr + text).slice(-MAX_STREAM_BYTES);
             } else {

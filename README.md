@@ -99,7 +99,34 @@ node src/cli.js --http --port 3456 --public-url https://<your-tunnel-url>
 3. Click **Connect** → enter your owner passphrase on the consent page → click **Allow**.
 4. In any `claude.ai` chat (web, desktop, or mobile), enable the connector and say *"List my agents"* or *"Ask `gemini-4-neon-high` to ..."*.
 
-### 3. Static Bearer Token HTTP Mode (non-OAuth MCP clients)
+### 3. Select Gemini & Codex in `claude.ai`'s Model Dropdown (`--proxy` + Userscript)
+
+Want to pick **Gemini 4 Neon**, **Gemini 4 Carbon**, or **Codex** directly from `claude.ai/code`'s **Model · this session** menu (with `Opus 5.5` / `Sonnet 5.5` / `Haiku 5.5` untouched on Anthropic and **\$0 API billing**)?
+
+**Step 1 — Start the local subscription-CLI proxy:**
+
+```bash
+npm run proxy
+# Listening on http://127.0.0.1:3457:
+#   Opus 5 / Opus 4.7 -> gemini:gemini-4-neon-high (Gemini 4 Neon)
+#   Sonnet 5          -> gemini:gemini-4-carbon-high (Gemini 4 Carbon)
+#   Haiku 4.5         -> codex:codex (Codex)
+#   All other models  -> https://api.anthropic.com (pass-through)
+```
+
+**Step 2 — Launch Claude Code / Remote Control pointed at the local proxy:**
+
+```bash
+ANTHROPIC_BASE_URL=http://127.0.0.1:3457 claude remote-control
+```
+
+**Step 3 — (Optional) Relabel the mapped slots in `claude.ai`'s dropdown:**
+
+Install [`browser/claude-ai-relabel.user.js`](browser/claude-ai-relabel.user.js) in **Tampermonkey** (desktop Chrome/Firefox) or the free **Userscripts** Safari extension (iPhone Safari). It renames the mapped slots inside `claude.ai`'s dropdown so `Opus 5` displays as **`Gemini 4 Neon`**, `Sonnet 5` as **`Gemini 4 Carbon`**, and `Haiku 4.5` as **`Codex`**.
+
+> *Note:* Mapped slots stream text/reasoning replies live from `agy` / `codex` (read-only/tool-locked, \$0 API cost); switch back to `Opus 5.5` / `Sonnet 5.5` whenever you want native Claude Code file/shell tool execution.
+
+### 4. Static Bearer Token HTTP Mode (non-OAuth MCP clients)
 
 ```bash
 export SUBAGENTS_TOKEN="$(openssl rand -hex 32)"

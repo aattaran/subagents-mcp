@@ -4,6 +4,7 @@
 //   subagents-mcp --set-passphrase                                set owner passphrase for claude.ai OAuth 2.1
 //   subagents-mcp --http --public-url https://<tunnel>            Streamable HTTP + OAuth 2.1 (claude.ai Custom Connector)
 //   subagents-mcp --http --token <secret>                         Streamable HTTP + Bearer token
+//   subagents-mcp --proxy [--port 3457]                           local subscription-CLI /v1/messages proxy for claude remote-control
 //   subagents-mcp --list                                          print discovered subscription agents as JSON
 
 import fs from 'node:fs';
@@ -16,21 +17,24 @@ import { ensureEmptyCwd } from './env.js';
 import { startHttpServer } from './http-server.js';
 import { buildMcpServer } from './mcp-server.js';
 import { savePassphrase } from './oauth.js';
+import { startProxyServer } from './proxy.js';
 import { createRegistry, discoverAllAgents } from './registry.js';
 
 function parseArgs(argv) {
     const opts = {
         http: false,
+        proxy: false,
         list: false,
         setPassphrase: false,
         host: '127.0.0.1',
-        port: 3456,
+        port: null,
         token: process.env.SUBAGENTS_TOKEN || '',
         publicUrl: process.env.SUBAGENTS_PUBLIC_URL || '',
     };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--http') opts.http = true;
+        else if (a === '--proxy') opts.proxy = true;
         else if (a === '--list') opts.list = true;
         else if (a === '--set-passphrase') opts.setPassphrase = true;
         else if (a === '--host') opts.host = argv[++i];
@@ -41,12 +45,13 @@ function parseArgs(argv) {
             console.error([
                 'Usage: subagents-mcp [options]',
                 '  (default)             Run MCP server over stdio (Claude Code / Cursor / Antigravity)',
+                '  --proxy               Run local subscription-CLI /v1/messages proxy for `claude remote-control`',
                 '  --set-passphrase      Set the owner passphrase for claude.ai OAuth 2.1 consent',
                 '  --http                Run Streamable HTTP MCP server',
                 '  --public-url <url>    Public HTTPS URL (enables OAuth 2.1 for claude.ai Custom Connectors)',
                 '  --token <secret>      Static Bearer token (alternative to --public-url, >=16 chars)',
-                '  --host <addr>         Bind address for --http (default: 127.0.0.1)',
-                '  --port <port>         Port for --http (default: 3456)',
+                '  --host <addr>         Bind address for --http / --proxy (default: 127.0.0.1)',
+                '  --port <port>         Port (default: 3456 for --http, 3457 for --proxy)',
                 '  --list                Print discovered subscription agents as JSON and exit',
             ].join('\n'));
             process.exit(0);
@@ -90,6 +95,18 @@ async function main() {
         return;
     }
 
+    if (opts.proxy) {
+        const cwd = ensureEmptyCwd(stateDir);
+        const srv = await startProxyServer({ cwd, host: opts.host, port: opts.port ?? 3457, log });
+        log(`[subagents-proxy] listening on ${srv.url} (subscription-only, $0 API billing)`);
+        for (const r of srv.routes) {
+            log(`  ${r.slot.padEnd(18)} -> ${r.provider}:${r.model} (${r.label})`);
+        }
+        log(`  All other models   -> https://api.anthropic.com (pass-through)`);
+        log(`\nLaunch Claude Code / Remote Control:\n  ANTHROPIC_BASE_URL=${srv.url} claude remote-control`);
+        return;
+    }
+
     const agents = await discoverAllAgents({ log });
 
     if (opts.list) {
@@ -107,7 +124,7 @@ async function main() {
         const srv = await startHttpServer({
             registry,
             host: opts.host,
-            port: opts.port,
+            port: opts.port ?? 3456,
             token: opts.token,
             publicUrl: opts.publicUrl,
             stateDir,

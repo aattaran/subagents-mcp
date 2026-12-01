@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/cli.js",
     "http": "node src/cli.js --http",
+    "proxy": "node src/cli.js --proxy",
     "test": "node --test tests/*.test.js"
   },
   "engines": {

@@ -138,7 +138,7 @@ export function parseAgyStream({ stdout, stderr, exitCode, killed, overflowed, s
     return { ok: false, text: `${String(lastError || `agy exit ${exitCode ?? '?'}: ${errText || '(no output)'}`)}${stdinNote}`, sessionId: conversationId };
 }
 
-export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, agyBin = 'agy', env = process.env }) {
+export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, agyBin = 'agy', env = process.env, onDelta = null }) {
     const cliTimeoutSec = Math.max(1, Math.floor((timeoutMs / 1000) * CLI_TIMEOUT_FRACTION));
     const args = [
         '--input-format', 'stream-json',
@@ -149,6 +149,15 @@ export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFA
         '--disable-slash-commands',
         ...(resumeId ? ['--conversation', resumeId] : []),
     ];
+    const onStdoutLine = onDelta ? (line) => {
+        let ev;
+        try { ev = JSON.parse(line); } catch { return; }
+        const delta = ev?.event === 'step_update' && ev.step_update?.step_type === 'agent_response'
+            ? ev.step_update.text_delta
+            : null;
+        if (typeof delta === 'string' && delta.length > 0) onDelta(delta);
+    } : null;
+
     const run = await runSubprocess({
         bin: agyBin,
         args,
@@ -156,6 +165,7 @@ export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFA
         env,
         stdinText: `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`,
         timeoutMs,
+        onStdoutLine,
     });
     return parseAgyStream({ ...run, timeoutMs });
 }
