@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-label="subagents-mcp: Use Gemini, Codex, and Claude subscriptions in claude.ai and Claude Code with $0 API billing">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#58a6ff"/>
+      <stop offset="50%" stop-color="#a371f7"/>
+      <stop offset="100%" stop-color="#3fb950"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="520" rx="16" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Header -->
+  <text x="44" y="54" fill="#f0f6fc" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28" font-weight="700">subagents-mcp</text>
+  <rect x="274" y="30" width="144" height="28" rx="14" fill="#238636" fill-opacity="0.22" stroke="#3fb950" stroke-width="1"/>
+  <text x="346" y="49" text-anchor="middle" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">$0 API BILLING</text>
+  <rect x="430" y="30" width="186" height="28" rx="14" fill="#388bfd" fill-opacity="0.18" stroke="#58a6ff" stroke-width="1"/>
+  <text x="523" y="49" text-anchor="middle" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">SUBSCRIPTION-ONLY MCP</text>
+  <text x="44" y="84" fill="#8b949e" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16">Use your existing Google (Gemini via agy), ChatGPT (Codex), and Claude subscriptions inside claude.ai and Claude Code.</text>
+
+  <!-- Left Panel: claude.ai / Claude Code Chat -->
+  <rect x="44" y="108" width="540" height="372" rx="12" fill="#0b0f14" stroke="#30363d" stroke-width="1.2"/>
+  <rect x="44" y="108" width="540" height="36" rx="12" fill="#161b22"/>
+  <circle cx="66" cy="126" r="5" fill="#ff5f56"/>
+  <circle cx="84" cy="126" r="5" fill="#ffbd2e"/>
+  <circle cx="102" cy="126" r="5" fill="#27c93f"/>
+  <text x="122" y="131" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">claude.ai · OAuth 2.1 Custom Connector</text>
+
+  <!-- User Bubble -->
+  <rect x="114" y="162" width="448" height="48" rx="10" fill="#1f6feb" fill-opacity="0.24" stroke="#388bfd" stroke-opacity="0.5"/>
+  <text x="130" y="183" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14">Ask gemini-4-neon-high and codex to compare</text>
+  <text x="130" y="201" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14">rate-limiting strategies for our API gateway.</text>
+
+  <!-- Tool pill -->
+  <rect x="66" y="224" width="246" height="26" rx="6" fill="#21262d" stroke="#30363d"/>
+  <circle cx="82" cy="237" r="4" fill="#3fb950"/>
+  <text x="94" y="241" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">Used subagents-mcp · send_to_agent</text>
+
+  <!-- Gemini reply card -->
+  <rect x="66" y="262" width="496" height="92" rx="8" fill="#161b22" stroke="#30363d"/>
+  <rect x="66" y="262" width="4" height="92" rx="2" fill="#58a6ff"/>
+  <text x="84" y="284" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">gemini-4-neon-high  (Google subscription · agy)</text>
+  <text x="84" y="308" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5">Token bucket handles bursty traffic cleanly at the edge;</text>
+  <text x="84" y="328" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5">pair with sliding-window counters for strict per-tenant caps.</text>
+  <text x="84" y="346" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">conversation_id: c_9xKp2mQ · tool-locked · 0 API keys</text>
+
+  <!-- Codex reply card -->
+  <rect x="66" y="366" width="496" height="92" rx="8" fill="#161b22" stroke="#30363d"/>
+  <rect x="66" y="366" width="4" height="92" rx="2" fill="#3fb950"/>
+  <text x="84" y="388" fill="#56d364" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">codex  (ChatGPT subscription · read-only sandbox)</text>
+  <text x="84" y="412" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5">Use Redis Lua atomic scripts for token bucket updates so</text>
+  <text x="84" y="432" fill="#e6edf3" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5">concurrent gateway replicas never race on remaining quota.</text>
+  <text x="84" y="450" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">conversation_id: c_4vRn8tL · read-only · 0 API keys</text>
+
+  <!-- Right Panel: Terminal discovery + safety -->
+  <rect x="612" y="108" width="544" height="372" rx="12" fill="#0b0f14" stroke="#30363d" stroke-width="1.2"/>
+  <rect x="612" y="108" width="544" height="36" rx="12" fill="#161b22"/>
+  <circle cx="634" cy="126" r="5" fill="#ff5f56"/>
+  <circle cx="652" cy="126" r="5" fill="#ffbd2e"/>
+  <circle cx="670" cy="126" r="5" fill="#27c93f"/>
+  <text x="690" y="131" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">terminal · node src/cli.js --list</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">
+    <text x="634" y="174" fill="#3fb950">$</text>
+    <text x="650" y="174" fill="#f0f6fc">node src/cli.js --list</text>
+
+    <text x="634" y="204" fill="#79c0ff">gemini-4-neon-high</text>
+    <text x="840" y="204" fill="#8b949e">Gemini 4 Neon (High)</text>
+
+    <text x="634" y="226" fill="#79c0ff">gemini-4-neon-xhigh</text>
+    <text x="840" y="226" fill="#8b949e">Gemini 4 Neon (XHigh)</text>
+
+    <text x="634" y="248" fill="#79c0ff">gemini-4-carbon-high</text>
+    <text x="840" y="248" fill="#8b949e">Gemini 4 Carbon (High)</text>
+
+    <text x="634" y="270" fill="#79c0ff">gemini-4-hydrogen-high</text>
+    <text x="840" y="270" fill="#8b949e">Gemini 4 Hydrogen (High)</text>
+
+    <text x="634" y="292" fill="#8b949e">... +10 more Gemini models discovered via agy</text>
+
+    <text x="634" y="320" fill="#56d364">codex</text>
+    <text x="840" y="320" fill="#8b949e">Codex (ChatGPT subscription)</text>
+
+    <text x="634" y="342" fill="#d2a8ff">claude</text>
+    <text x="840" y="342" fill="#8b949e">Claude Code (Claude subscription)</text>
+  </g>
+
+  <!-- Safety checklist footer box inside right panel -->
+  <rect x="634" y="366" width="500" height="92" rx="8" fill="#161b22" stroke="#30363d"/>
+  <text x="652" y="390" fill="#f0f6fc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="600">Hard Safety &amp; Zero-Billing Guarantees</text>
+  <text x="652" y="413" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">✓</text>
+  <text x="670" y="413" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">Strips every *_API_KEY &amp; GOOGLE_APPLICATION_CREDENTIALS</text>
+  <text x="652" y="433" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">✓</text>
+  <text x="670" y="433" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">Empty 0700 sandbox-cwd + all 7 agy tool categories denied</text>
+  <text x="652" y="453" fill="#3fb950" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">✓</text>
+  <text x="670" y="453" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">Built-in OAuth 2.1 + PKCE + --network=none Docker test suite</text>
+</svg>

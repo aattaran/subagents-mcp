@@ -16,6 +16,7 @@
     "src/",
     "browser/",
     "claude-agents/",
+    "screenshots/",
     "README.md",
     "LICENSE"
   ],

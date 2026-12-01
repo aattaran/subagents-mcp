@@ -1,8 +1,23 @@
 # subagents-mcp
 
+[![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Use your existing Google (Gemini), ChatGPT (Codex), and Claude subscriptions as selectable agents inside Claude Code and `claude.ai` — with \$0 API billing and zero API proxying.**
 
-Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions. `subagents-mcp` exposes your locally signed-in subscription CLIs (`agy`, `codex`, `claude`) over the standard **Model Context Protocol (MCP)** so you can select and message Gemini, Codex, and Claude side by side with multi-turn session resume.
+![subagents-mcp overview](screenshots/hero.svg)
+
+Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions. From the author of [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+), `subagents-mcp` exposes your locally signed-in subscription CLIs (`agy`, `codex`, `claude`) over the standard **Model Context Protocol (MCP)** so you can select and message Gemini, Codex, and Claude side by side with multi-turn session resume.
+
+### `deepclaude` vs `subagents-mcp`
+
+| | [deepclaude](https://github.com/aattaran/deepclaude) | **subagents-mcp** |
+|---|---|---|
+| **Billing** | Pay-per-token API keys (DeepSeek / OpenRouter) | **\$0 API billing** — uses your existing Google, ChatGPT, and Claude subscriptions |
+| **Models** | Anthropic-compatible API backends | **Gemini (`agy`)**, **Codex (`codex`)**, and **Claude (`claude`)** side by side |
+| **Works in `claude.ai` web & mobile?** | No (CLI proxy) | **Yes** — built-in single-owner OAuth 2.1 MCP Custom Connector |
+| **Works in Claude Code?** | Yes (`ANTHROPIC_BASE_URL`) | **Yes** — stdio MCP + `/agents` presets + local CLI `--proxy` |
+| **API key leak protection** | Needs API key | Hard-strips every `*_API_KEY` & `GOOGLE_APPLICATION_CREDENTIALS` before spawn |
 
 ---
 
