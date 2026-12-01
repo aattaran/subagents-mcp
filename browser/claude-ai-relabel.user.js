@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         subagents-mcp: Relabel claude.ai Model Slots (Gemini / Codex)
-// @namespace    https://github.com/subagents-mcp
+// @namespace    https://github.com/aattaran/subagents-mcp
 // @version      0.1.0
 // @description  Visually relabels mapped legacy Claude model slots inside claude.ai's model picker to match your local `subagents-mcp --proxy` subscription routes (Desktop Chrome/Firefox via Tampermonkey, or iPhone Safari via Userscripts).
 // @match        https://claude.ai/*

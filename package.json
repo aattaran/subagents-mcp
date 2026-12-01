@@ -4,6 +4,14 @@
   "description": "Subscription-only multi-model MCP server: use your Google (Gemini via agy), ChatGPT (Codex), and Claude subscriptions as selectable agents in claude.ai and Claude Code with $0 API billing.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aattaran/subagents-mcp.git"
+  },
+  "homepage": "https://github.com/aattaran/subagents-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/aattaran/subagents-mcp/issues"
+  },
   "files": [
     "src/",
     "browser/",

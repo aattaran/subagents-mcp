@@ -44,7 +44,7 @@ Install and sign in (via subscription login, **no API keys**) to whichever CLIs 
 ## Quick Start
 
 ```bash
-git clone <your-repo-url> subagents-mcp
+git clone https://github.com/aattaran/subagents-mcp.git
 cd subagents-mcp
 npm install
 
