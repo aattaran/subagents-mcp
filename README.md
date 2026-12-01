@@ -148,10 +148,16 @@ Binds to `127.0.0.1:3456` by default and requires `Authorization: Bearer <token>
 ## Development & Tests
 
 ```bash
+# Fast host test suite (fake CLIs, no network)
 npm test
+
+# Full isolated Docker test run (--network=none, non-root user, live proxy/OAuth CLI smoke)
+npm run test:isolated
 ```
 
-Runs Node's built-in test runner (`node --test`) across environment sanitization, subprocess runners (with fake CLIs verifying env stripping, argv lockouts, split multibyte UTF-8 streaming, denied tools, and multi-turn resume), and end-to-end stdio + Streamable HTTP MCP flows.
+Runs Node's built-in test runner (`node --test`) across environment sanitization, subprocess runners (verifying env stripping, argv lockouts, split multibyte UTF-8 streaming, denied tools, and multi-turn resume), single-owner OAuth 2.1 + PKCE, local `/v1/messages` proxy streaming + pass-through, and end-to-end stdio + Streamable HTTP MCP flows.
+
+> **Subscription terms note:** Before driving any subscription CLI from a custom setup or UI, verify that your usage complies with the provider's current subscription Terms of Service. Never put a paid API key into this tool's environment.
 
 ## License
 

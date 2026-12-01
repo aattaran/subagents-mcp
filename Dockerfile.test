@@ -1,0 +1,17 @@
+FROM node:24-slim
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY src ./src
+COPY browser ./browser
+COPY claude-agents ./claude-agents
+COPY tests ./tests
+COPY scripts ./scripts
+
+RUN chown -R node:node /app
+USER node
+
+CMD ["bash", "scripts/isolated-test.sh", "--inside"]

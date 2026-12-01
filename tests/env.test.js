@@ -15,7 +15,7 @@ describe('env sanitization & isolated cwd', () => {
     it('strips every *_API_KEY, GOOGLE_APPLICATION_CREDENTIALS, and internal vars', () => {
         const cleaned = subscriptionOnlyEnv({
             PATH: '/usr/bin',
-            HOME: '/home/user',
+            HOME: '/home/example',
             GEMINI_API_KEY: 's1',
             GOOGLE_API_KEY: 's2',
             OPENAI_API_KEY: 's3',
@@ -27,7 +27,7 @@ describe('env sanitization & isolated cwd', () => {
             CLAUDE_CODE_SESSION_ID: 'sess-1',
             SUBAGENTS_TOKEN: 'tok',
         });
-        assert.deepEqual(cleaned, { PATH: '/usr/bin', HOME: '/home/user' });
+        assert.deepEqual(cleaned, { PATH: '/usr/bin', HOME: '/home/example' });
     });
 
     it('creates an empty 0700 directory and refuses loudly if non-empty', () => {

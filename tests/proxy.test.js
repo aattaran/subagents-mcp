@@ -151,5 +151,57 @@ describe('subscription-CLI /v1/messages proxy', () => {
         const modelsRes = await fetch(`${proxy.url}/v1/models`);
         assert.equal(modelsRes.status, 200);
         assert.deepEqual(await modelsRes.json(), { upstream: true, path: '/v1/models' });
+
+        // 6. Malformed JSON and empty prompt are refused cleanly with 400.
+        const badJson = await fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{not-json',
+        });
+        assert.equal(badJson.status, 400);
+
+        const emptyMsg = await fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-opus-5', messages: [] }),
+        });
+        assert.equal(emptyMsg.status, 400);
+    });
+
+    it('surfaces subscription CLI errors cleanly in both SSE and JSON modes', async () => {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'subagents-proxy-err-'));
+        cleanups.push(() => fs.rmSync(tmp, { recursive: true, force: true }));
+        const cwd = ensureEmptyCwd(tmp);
+
+        const proxy = await startProxyServer({
+            cwd,
+            host: '127.0.0.1',
+            port: 0,
+            runners: {
+                gemini: async () => ({ ok: false, text: 'No cached Antigravity subscription login.' }),
+                codex: async () => ({ ok: false, text: 'codex failed' }),
+            },
+            log: () => {},
+        });
+        cleanups.push(() => proxy.close());
+
+        const sseErr = await fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-opus-5', stream: true, messages: [{ role: 'user', content: 'hi' }] }),
+        });
+        assert.equal(sseErr.status, 200);
+        const sseBody = await sseErr.text();
+        assert.match(sseBody, /Gemini 4 Neon error/);
+        assert.match(sseBody, /No cached Antigravity subscription login/);
+
+        const jsonErr = await fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-opus-5', stream: false, messages: [{ role: 'user', content: 'hi' }] }),
+        });
+        assert.equal(jsonErr.status, 502);
+        const errPayload = await jsonErr.json();
+        assert.match(errPayload.error.message, /No cached Antigravity subscription login/);
     });
 });

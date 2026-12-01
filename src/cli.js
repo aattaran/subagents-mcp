@@ -4,7 +4,7 @@
 //   subagents-mcp --set-passphrase                                set owner passphrase for claude.ai OAuth 2.1
 //   subagents-mcp --http --public-url https://<tunnel>            Streamable HTTP + OAuth 2.1 (claude.ai Custom Connector)
 //   subagents-mcp --http --token <secret>                         Streamable HTTP + Bearer token
-//   subagents-mcp --proxy [--port 3457]                           local subscription-CLI /v1/messages proxy for claude remote-control
+//   subagents-mcp --proxy [--port 3457]                           local subscription-CLI /v1/messages proxy for local Claude Code CLI
 //   subagents-mcp --list                                          print discovered subscription agents as JSON
 
 import fs from 'node:fs';
@@ -31,21 +31,28 @@ function parseArgs(argv) {
         token: process.env.SUBAGENTS_TOKEN || '',
         publicUrl: process.env.SUBAGENTS_PUBLIC_URL || '',
     };
+    const requireVal = (flag, next) => {
+        if (next === undefined || next.startsWith('-')) throw new Error(`Missing value for ${flag}`);
+        return next;
+    };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--http') opts.http = true;
         else if (a === '--proxy') opts.proxy = true;
         else if (a === '--list') opts.list = true;
         else if (a === '--set-passphrase') opts.setPassphrase = true;
-        else if (a === '--host') opts.host = argv[++i];
-        else if (a === '--port') opts.port = Number(argv[++i]);
-        else if (a === '--token') opts.token = argv[++i];
-        else if (a === '--public-url') opts.publicUrl = argv[++i];
+        else if (a === '--host') opts.host = requireVal('--host', argv[++i]);
+        else if (a === '--port') {
+            const port = Number(requireVal('--port', argv[++i]));
+            if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invalid --port: ${argv[i]}`);
+            opts.port = port;
+        } else if (a === '--token') opts.token = requireVal('--token', argv[++i]);
+        else if (a === '--public-url') opts.publicUrl = requireVal('--public-url', argv[++i]);
         else if (a === '-h' || a === '--help') {
             console.error([
                 'Usage: subagents-mcp [options]',
                 '  (default)             Run MCP server over stdio (Claude Code / Cursor / Antigravity)',
-                '  --proxy               Run local subscription-CLI /v1/messages proxy for `claude remote-control`',
+                '  --proxy               Run local subscription-CLI /v1/messages proxy for local Claude Code CLI',
                 '  --set-passphrase      Set the owner passphrase for claude.ai OAuth 2.1 consent',
                 '  --http                Run Streamable HTTP MCP server',
                 '  --public-url <url>    Public HTTPS URL (enables OAuth 2.1 for claude.ai Custom Connectors)',
