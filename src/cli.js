@@ -103,7 +103,8 @@ async function main() {
             log(`  ${r.slot.padEnd(18)} -> ${r.provider}:${r.model} (${r.label})`);
         }
         log(`  All other models   -> https://api.anthropic.com (pass-through)`);
-        log(`\nLaunch Claude Code / Remote Control:\n  ANTHROPIC_BASE_URL=${srv.url} claude remote-control`);
+        log(`\nLaunch Claude Code (CLI / VS Code terminal):\n  ANTHROPIC_BASE_URL=${srv.url} claude`);
+        log(`Note: Claude Code 2.1.331+ blocks custom ANTHROPIC_BASE_URL in \`claude remote-control\`; use \`--http --public-url\` (OAuth 2.1 MCP) for claude.ai web/mobile.`);
         return;
     }
 

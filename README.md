@@ -99,9 +99,9 @@ node src/cli.js --http --port 3456 --public-url https://<your-tunnel-url>
 3. Click **Connect** → enter your owner passphrase on the consent page → click **Allow**.
 4. In any `claude.ai` chat (web, desktop, or mobile), enable the connector and say *"List my agents"* or *"Ask `gemini-4-neon-high` to ..."*.
 
-### 3. Select Gemini & Codex in `claude.ai`'s Model Dropdown (`--proxy` + Userscript)
+### 3. Local Claude Code CLI Slot Proxy (`--proxy`)
 
-Want to pick **Gemini 4 Neon**, **Gemini 4 Carbon**, or **Codex** directly from `claude.ai/code`'s **Model · this session** menu (with `Opus 5.5` / `Sonnet 5.5` / `Haiku 5.5` untouched on Anthropic and **\$0 API billing**)?
+Want to route unused legacy slots (`Opus 5`, `Sonnet 5`, `Haiku 4.5`) in **local Claude Code CLI** (`/model` or `--model`) to subscription-backed **Gemini 4 Neon**, **Gemini 4 Carbon**, or **Codex** at **\$0 API billing** while keeping `Opus 5.5` / `Sonnet 5.5` / `Haiku 5.5` untouched on Anthropic?
 
 **Step 1 — Start the local subscription-CLI proxy:**
 
@@ -114,17 +114,15 @@ npm run proxy
 #   All other models  -> https://api.anthropic.com (pass-through)
 ```
 
-**Step 2 — Launch Claude Code / Remote Control pointed at the local proxy:**
+**Step 2 — Launch local Claude Code pointed at the proxy:**
 
 ```bash
-ANTHROPIC_BASE_URL=http://127.0.0.1:3457 claude remote-control
+ANTHROPIC_BASE_URL=http://127.0.0.1:3457 claude --model claude-opus-5
 ```
 
-**Step 3 — (Optional) Relabel the mapped slots in `claude.ai`'s dropdown:**
-
-Install [`browser/claude-ai-relabel.user.js`](browser/claude-ai-relabel.user.js) in **Tampermonkey** (desktop Chrome/Firefox) or the free **Userscripts** Safari extension (iPhone Safari). It renames the mapped slots inside `claude.ai`'s dropdown so `Opus 5` displays as **`Gemini 4 Neon`**, `Sonnet 5` as **`Gemini 4 Carbon`**, and `Haiku 4.5` as **`Codex`**.
-
-> *Note:* Mapped slots stream text/reasoning replies live from `agy` / `codex` (read-only/tool-locked, \$0 API cost); switch back to `Opus 5.5` / `Sonnet 5.5` whenever you want native Claude Code file/shell tool execution.
+> **Measured limitation on `claude.ai/code` (`claude remote-control`):** Claude Code `2.1.331+` explicitly refuses `claude remote-control` whenever `ANTHROPIC_BASE_URL` does not point at `api.anthropic.com` (*"Remote Control is only available when using Claude via api.anthropic.com"*). So the `--proxy` path works for **local Claude Code CLI / terminal sessions**, while **`claude.ai` web/mobile** should use **Section 2 (built-in OAuth 2.1 MCP Custom Connector)**.
+>
+> *Note:* Mapped slots stream text/reasoning replies live from `agy` / `codex` (read-only/tool-locked, \$0 API cost); switch back to `Opus 5.5` / `Sonnet 5.5` whenever you want native Claude Code file/shell tool execution. An optional companion userscript ([`browser/claude-ai-relabel.user.js`](browser/claude-ai-relabel.user.js)) is included for reference.
 
 ### 4. Static Bearer Token HTTP Mode (non-OAuth MCP clients)
 
