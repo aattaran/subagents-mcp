@@ -67,7 +67,39 @@ mkdir -p ~/.claude/agents
 cp claude-agents/*.md ~/.claude/agents/
 ```
 
-### 2. Run over Streamable HTTP (remote clients / tunnels)
+### 2. Connect directly to `claude.ai` (Web, Desktop & Mobile — built-in OAuth 2.1)
+
+`claude.ai` Custom Connectors require OAuth 2.1 over HTTPS. `subagents-mcp` includes a built-in single-owner OAuth 2.1 server (Dynamic Client Registration, PKCE, scrypt owner passphrase consent, refresh token rotation, and brute-force lockout).
+
+**Step 1 — Set your owner passphrase once:**
+
+```bash
+node src/cli.js --set-passphrase
+```
+
+**Step 2 — Expose localhost over HTTPS (e.g. Cloudflare Tunnel):**
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:3456
+# Copy the https://<your-tunnel-url> printed by cloudflared
+```
+
+*(For a permanent hostname, use a named Cloudflare Tunnel pointing to `http://127.0.0.1:3456`.)*
+
+**Step 3 — Start `subagents-mcp` in OAuth 2.1 mode:**
+
+```bash
+node src/cli.js --http --port 3456 --public-url https://<your-tunnel-url>
+```
+
+**Step 4 — Add the Custom Connector in `claude.ai`:**
+
+1. In `claude.ai`, go to **Settings → Connectors → Add custom connector**.
+2. Enter your MCP URL: `https://<your-tunnel-url>/mcp`.
+3. Click **Connect** → enter your owner passphrase on the consent page → click **Allow**.
+4. In any `claude.ai` chat (web, desktop, or mobile), enable the connector and say *"List my agents"* or *"Ask `gemini-4-neon-high` to ..."*.
+
+### 3. Static Bearer Token HTTP Mode (non-OAuth MCP clients)
 
 ```bash
 export SUBAGENTS_TOKEN="$(openssl rand -hex 32)"
@@ -75,8 +107,6 @@ node src/cli.js --http --port 3456
 ```
 
 Binds to `127.0.0.1:3456` by default and requires `Authorization: Bearer <token>` on `/mcp` (constant-time verified).
-
-> **Note for `claude.ai` Custom Connectors:** `claude.ai`'s web/mobile Custom Connector requires OAuth 2.1 over HTTPS (e.g. via a Cloudflare Tunnel + OAuth 2.1 provider). Adding built-in single-owner OAuth 2.1 for zero-config `claude.ai` pairing is planned next.
 
 ---
 

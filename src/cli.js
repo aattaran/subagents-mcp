@@ -1,36 +1,53 @@
 #!/usr/bin/env node
 // CLI entry point for subagents-mcp.
-//   subagents-mcp                                      stdio MCP server (Claude Code, Cursor, Antigravity, Claude Desktop)
-//   subagents-mcp --http --port 3456 --token <secret>  Streamable HTTP MCP server (Bearer auth, loopback by default)
-//   subagents-mcp --list                               discover available subscription agents and print JSON
+//   subagents-mcp                                                 stdio MCP server (Claude Code, Cursor, Antigravity)
+//   subagents-mcp --set-passphrase                                set owner passphrase for claude.ai OAuth 2.1
+//   subagents-mcp --http --public-url https://<tunnel>            Streamable HTTP + OAuth 2.1 (claude.ai Custom Connector)
+//   subagents-mcp --http --token <secret>                         Streamable HTTP + Bearer token
+//   subagents-mcp --list                                          print discovered subscription agents as JSON
 
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { ensureEmptyCwd } from './env.js';
 import { startHttpServer } from './http-server.js';
 import { buildMcpServer } from './mcp-server.js';
+import { savePassphrase } from './oauth.js';
 import { createRegistry, discoverAllAgents } from './registry.js';
 
 function parseArgs(argv) {
-    const opts = { http: false, list: false, host: '127.0.0.1', port: 3456, token: process.env.SUBAGENTS_TOKEN || '' };
+    const opts = {
+        http: false,
+        list: false,
+        setPassphrase: false,
+        host: '127.0.0.1',
+        port: 3456,
+        token: process.env.SUBAGENTS_TOKEN || '',
+        publicUrl: process.env.SUBAGENTS_PUBLIC_URL || '',
+    };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (a === '--http') opts.http = true;
         else if (a === '--list') opts.list = true;
+        else if (a === '--set-passphrase') opts.setPassphrase = true;
         else if (a === '--host') opts.host = argv[++i];
         else if (a === '--port') opts.port = Number(argv[++i]);
         else if (a === '--token') opts.token = argv[++i];
+        else if (a === '--public-url') opts.publicUrl = argv[++i];
         else if (a === '-h' || a === '--help') {
             console.error([
                 'Usage: subagents-mcp [options]',
-                '  (default)        Run MCP server over stdio',
-                '  --http           Run Streamable HTTP MCP server',
-                '  --host <addr>    Bind address for --http (default: 127.0.0.1)',
-                '  --port <port>    Port for --http (default: 3456)',
-                '  --token <secret> Bearer token for --http (or SUBAGENTS_TOKEN env, >=16 chars)',
-                '  --list           Print discovered subscription agents as JSON and exit',
+                '  (default)             Run MCP server over stdio (Claude Code / Cursor / Antigravity)',
+                '  --set-passphrase      Set the owner passphrase for claude.ai OAuth 2.1 consent',
+                '  --http                Run Streamable HTTP MCP server',
+                '  --public-url <url>    Public HTTPS URL (enables OAuth 2.1 for claude.ai Custom Connectors)',
+                '  --token <secret>      Static Bearer token (alternative to --public-url, >=16 chars)',
+                '  --host <addr>         Bind address for --http (default: 127.0.0.1)',
+                '  --port <port>         Port for --http (default: 3456)',
+                '  --list                Print discovered subscription agents as JSON and exit',
             ].join('\n'));
             process.exit(0);
         } else {
@@ -40,9 +57,39 @@ function parseArgs(argv) {
     return opts;
 }
 
+function promptPassphrase() {
+    if (!process.stdin.isTTY) {
+        return Promise.resolve(fs.readFileSync(0, 'utf8').replace(/\r?\n$/, ''));
+    }
+    return new Promise((resolve, reject) => {
+        const rl = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: true });
+        rl._writeToOutput = (s) => {
+            if (s.includes('\n') || s.includes('passphrase')) process.stderr.write(s);
+        };
+        rl.question('New owner passphrase (min 8 chars): ', (first) => {
+            process.stderr.write('\n');
+            rl.question('Confirm passphrase: ', (second) => {
+                process.stderr.write('\n');
+                rl.close();
+                if (first !== second) reject(new Error('Passphrases did not match.'));
+                else resolve(first);
+            });
+        });
+    });
+}
+
 async function main() {
     const opts = parseArgs(process.argv.slice(2));
+    const stateDir = path.join(os.homedir(), '.local', 'state', 'subagents-mcp');
     const log = (...args) => console.error(...args);
+
+    if (opts.setPassphrase) {
+        const passphrase = await promptPassphrase();
+        const saved = savePassphrase(stateDir, passphrase);
+        log(`[subagents-mcp] owner passphrase saved (scrypt hash, 0600) at ${saved}`);
+        return;
+    }
+
     const agents = await discoverAllAgents({ log });
 
     if (opts.list) {
@@ -50,13 +97,23 @@ async function main() {
         return;
     }
 
-    const stateDir = path.join(os.homedir(), '.local', 'state', 'subagents-mcp');
     const cwd = ensureEmptyCwd(stateDir);
     const registry = createRegistry({ agents, cwd });
 
     if (opts.http) {
-        const srv = await startHttpServer({ registry, host: opts.host, port: opts.port, token: opts.token });
-        log(`[subagents-mcp] HTTP MCP listening on ${srv.url} (${agents.length} subscription agent(s))`);
+        if (opts.publicUrl && !fs.existsSync(path.join(stateDir, 'passphrase'))) {
+            throw new Error('Owner passphrase not set yet. Run: node src/cli.js --set-passphrase');
+        }
+        const srv = await startHttpServer({
+            registry,
+            host: opts.host,
+            port: opts.port,
+            token: opts.token,
+            publicUrl: opts.publicUrl,
+            stateDir,
+        });
+        const target = srv.publicMcpUrl ? `${srv.publicMcpUrl} (local ${srv.url})` : srv.url;
+        log(`[subagents-mcp] HTTP MCP (${srv.auth}) listening on ${target} — ${agents.length} subscription agent(s)`);
         return;
     }
 

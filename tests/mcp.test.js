@@ -83,7 +83,7 @@ describe('subagents-mcp end-to-end (in-memory & Streamable HTTP)', () => {
 
         const health = await fetch(`http://127.0.0.1:${srv.port}/health`);
         assert.equal(health.status, 200);
-        assert.deepEqual(await health.json(), { ok: true, agents: 2 });
+        assert.deepEqual(await health.json(), { ok: true, auth: 'bearer', agents: 2 });
 
         const unauth = await fetch(srv.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
         assert.equal(unauth.status, 401);
