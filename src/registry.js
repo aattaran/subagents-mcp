@@ -7,24 +7,37 @@ import { DEFAULT_TIMEOUT_MS } from './env.js';
 import { discoverClaudeAgents, runClaude } from './runners/claude.js';
 import { discoverCodexAgents, runCodex } from './runners/codex.js';
 import { discoverGeminiModels, runGemini } from './runners/gemini.js';
+import { discoverGeminiCliAgents, runGeminiCli } from './runners/gemini-cli.js';
+import { discoverKimiAgents, runKimi } from './runners/kimi.js';
+import { discoverOllamaModels, runOllama } from './runners/ollama.js';
 
 const MAX_CONVERSATIONS = 200;
 const MAX_CONCURRENT_RUNS = 4;
 
 export async function discoverAllAgents({ env = process.env, log = console.warn } = {}) {
-    const [gemini, codex, claude] = await Promise.all([
+    const [gemini, geminiCli, codex, claude, kimi, ollama] = await Promise.all([
         discoverGeminiModels({ env, log }),
+        discoverGeminiCliAgents({ env, log }),
         discoverCodexAgents({ env, log }),
         discoverClaudeAgents({ env, log }),
+        discoverKimiAgents({ env, log }),
+        discoverOllamaModels({ log }),
     ]);
-    return [...gemini, ...codex, ...claude];
+    return [...gemini, ...geminiCli, ...codex, ...claude, ...kimi, ...ollama];
 }
 
 export function createRegistry({
     agents,
     cwd,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    runners = { gemini: runGemini, codex: runCodex, claude: runClaude },
+    runners = {
+        gemini: runGemini,
+        'gemini-cli': runGeminiCli,
+        codex: runCodex,
+        claude: runClaude,
+        kimi: runKimi,
+        ollama: runOllama,
+    },
     now = Date.now,
 }) {
     if (!cwd) throw new Error('createRegistry requires an isolated empty cwd');

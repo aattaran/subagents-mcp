@@ -1,0 +1,89 @@
+# subagents-mcp
+
+[English](README.md) | 简体中文
+
+[![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**零 API 费用，在 Claude Code 和 `claude.ai`（桌面端 + 手机端）里直接调用 DeepSeek、Qwen、GLM（本地 Ollama）、Kimi Code、Google Gemini、ChatGPT Codex 和 Claude。**
+
+![subagents-mcp demo](screenshots/demo.gif)
+
+来自 [deepclaude](https://github.com/aattaran/deepclaude)（★2,200+）作者的全新开源项目：`subagents-mcp` 不需要任何付费 API Key，也不做云端 API 代理。它把你本机已登录的订阅制 CLI 以及本地 Ollama 模型统一封装成标准 **MCP（Model Context Protocol）** 工具，让你在 Claude Code 或 `claude.ai` 里自由切换多模型，并完整保留多轮上下文。
+
+---
+
+## 支持的模型与后端（全部 \$0 API 费用）
+
+启动时自动探测已安装的工具，未安装的会被安静跳过：
+
+| 后端 | 支持模型 | 登录 / 运行方式 | 隔离策略 |
+| --- | --- | --- | --- |
+| **Ollama（本地开源模型）** | **DeepSeek R1/V3/V4**、**Qwen3-Coder**、**GLM-4**、**Kimi K2**、Llama 等 | `ollama pull deepseek-r1`（仅允许本机 `127.0.0.1:11434`） | 纯对话，无工具调用，天然只读 |
+| **Kimi Code CLI (`kimi`)** | Moonshot Kimi Code 订阅 | `kimi login`（OAuth 订阅登录） | `--plan` + 空 `0700` 目录 + 清除 `KIMI_API_KEY` |
+| **Gemini (`agy` / `gemini`)** | Google AI 订阅 / Gemini CLI 免费 OAuth 额度 | `agy` 或 `gemini` OAuth 登录 | 锁定 7 类通配符 deny / `--approval-mode plan` |
+| **OpenAI Codex (`codex`)** | ChatGPT 订阅 | `codex login` | `--sandbox read-only` + 清除 `OPENAI_API_KEY` |
+| **Claude Code (`claude`)** | Claude 订阅 | `claude auth login` | `--permission-mode plan` + 清除 `ANTHROPIC_API_KEY` |
+
+---
+
+## 快速开始
+
+### 1. 一条命令接入 Claude Code（无需 git clone）
+
+```bash
+claude mcp add subagents -- npx -y github:aattaran/subagents-mcp
+```
+
+查看本机已自动发现的模型：
+
+```bash
+npx -y github:aattaran/subagents-mcp --list
+```
+
+### 2. 直接接入 `claude.ai` 网页版 / iPhone 手机端（内置 OAuth 2.1）
+
+`claude.ai` Custom Connectors 要求 HTTPS + OAuth 2.1。`subagents-mcp` 内置了单人专用 OAuth 2.1 服务器（支持 PKCE `S256`、`scrypt` 口令验证、Refresh Token 轮换与防爆破锁定）：
+
+```bash
+# 1. 设置口令（仅需一次）
+npx -y github:aattaran/subagents-mcp --set-passphrase
+
+# 2. 用 Cloudflare Tunnel 暴露本地端口
+cloudflared tunnel --url http://127.0.0.1:3456
+
+# 3. 启动 OAuth 2.1 HTTP MCP 服务
+npx -y github:aattaran/subagents-mcp --http --public-url https://<你的tunnel域名>
+```
+
+然后在 `claude.ai` → **Settings → Connectors → Add custom connector** 填入 `https://<你的tunnel域名>/mcp` 即可在桌面端和手机端直接调用 DeepSeek / Qwen / Kimi / Gemini / Codex。
+
+---
+
+## 核心安全设计
+
+1. **绝不悄悄扣 API 费**：启动子进程前强制剥离所有 `*_API_KEY` 和 `GOOGLE_APPLICATION_CREDENTIALS`；Ollama 仅允许回环地址（`127.0.0.1` / `localhost`）。
+2. **只读沙箱隔离**：所有无头子进程均在专属空 `0700` 目录运行，并在启动前校验目录为空；针对 `agy 1.5.20` 锁定全部 7 项通配符 `permissions.deny` 规则。
+3. **隔离测试**：附带非 root `--network=none` Docker 测试套件（`npm run test:isolated`）。
+
+---
+
+## MCP 工具
+
+| 工具 | 说明 |
+| --- | --- |
+| `list_agents` | 列出本机所有已发现的模型与状态 |
+| `send_to_agent` | 向指定模型发起新对话或传入 `conversation_id` 继续多轮对话 |
+| `get_reply` | 长轮询获取模型回复（避免长推理导致 MCP 超时） |
+
+---
+
+## 作者与生态
+
+- 关注 [@aattaran](https://github.com/aattaran) 获取后续开源多 Agent 工具更新
+- 需要低价 API 后端（DeepSeek / OpenRouter）？查看 [deepclaude](https://github.com/aattaran/deepclaude)（★2,200+）
+- 投票决定下一个支持的 CLI：[Discussions](https://github.com/aattaran/subagents-mcp/discussions/1) · 联系邮箱 `ali@zoops.dev`
+
+## License
+
+MIT

@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.aattaran/subagents-mcp",
   "title": "Subagents MCP",
-  "description": "Subscription-only multi-model MCP server connecting local Google Gemini (agy), OpenAI Codex, and Claude Code subscriptions to Claude Code and claude.ai with $0 API billing.",
+  "description": "Subscription-only & local multi-model MCP server connecting DeepSeek/Qwen/GLM (Ollama), Kimi Code, Google Gemini (agy + gemini CLI), OpenAI Codex, and Claude Code to Claude Code and claude.ai with $0 API billing.",
   "repository": {
     "url": "https://github.com/aattaran/subagents-mcp",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "subagents-mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       }

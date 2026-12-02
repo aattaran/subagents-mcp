@@ -1,22 +1,24 @@
 # subagents-mcp
 
+English | [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Use your existing Google (Gemini), ChatGPT (Codex), and Claude subscriptions as selectable agents inside Claude Code and `claude.ai` — with \$0 API billing and zero API proxying.**
+**Use DeepSeek, Qwen, GLM (via local Ollama), Kimi Code, Google Gemini (`agy` + `gemini`), ChatGPT Codex, and Claude inside Claude Code and `claude.ai` — with \$0 API billing and zero API keys.**
 
 ![subagents-mcp demo](screenshots/demo.gif)
 
-Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions. From the author of [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+), `subagents-mcp` exposes your locally signed-in subscription CLIs (`agy`, `codex`, `claude`) over the standard **Model Context Protocol (MCP)** so you can select and message Gemini, Codex, and Claude side by side with multi-turn session resume.
+Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions or run open-weight models locally. From the author of [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+), `subagents-mcp` exposes your locally signed-in subscription CLIs and local Ollama models over the standard **Model Context Protocol (MCP)** so you can select and message DeepSeek, Qwen, Kimi, Gemini, Codex, and Claude side by side with multi-turn session resume.
 
 ### `deepclaude` vs `subagents-mcp`
 
 | | [deepclaude](https://github.com/aattaran/deepclaude) | **subagents-mcp** |
 |---|---|---|
-| **Billing** | Pay-per-token API keys (DeepSeek / OpenRouter) | **\$0 API billing** — uses your existing Google, ChatGPT, and Claude subscriptions |
-| **Models** | Anthropic-compatible API backends | **Gemini (`agy`)**, **Codex (`codex`)**, and **Claude (`claude`)** side by side |
+| **Billing** | Pay-per-token API keys (DeepSeek / OpenRouter) | **\$0 API billing** — local subscriptions + local Ollama |
+| **Models** | Anthropic-compatible API backends | **DeepSeek / Qwen / GLM (Ollama)**, **Kimi Code (`kimi`)**, **Gemini (`agy` + `gemini`)**, **Codex**, and **Claude** |
 | **Works in `claude.ai` web & mobile?** | No (CLI proxy) | **Yes** — built-in single-owner OAuth 2.1 MCP Custom Connector |
-| **Works in Claude Code?** | Yes (`ANTHROPIC_BASE_URL`) | **Yes** — stdio MCP + `/agents` presets + local CLI `--proxy` |
+| **Works in Claude Code?** | Yes (`ANTHROPIC_BASE_URL`) | **Yes** — 1-command stdio MCP + `/agents` presets + local CLI `--proxy` |
 | **API key leak protection** | Needs API key | Hard-strips every `*_API_KEY` & `GOOGLE_APPLICATION_CREDENTIALS` before spawn |
 
 ---
@@ -50,9 +52,11 @@ Claude Code / Cursor / Antigravity / claude.ai (MCP client)
 
 ## Prerequisites
 
-Install and sign in (via subscription login, **no API keys**) to whichever CLIs you want available — any missing CLI is skipped cleanly at startup:
+Install and sign in (via subscription login or local Ollama, **no API keys**) to whichever backends you want available — any missing CLI or stopped Ollama daemon is skipped cleanly at startup:
 
-- **Gemini (Google AI subscription):** [Antigravity CLI (`agy`)](https://antigravity.google) — run `agy` once to sign in, verify with `agy models`.
+- **DeepSeek / Qwen / GLM / Kimi K2 (Local, \$0):** [Ollama](https://ollama.com) — run `ollama pull deepseek-r1` or `ollama pull qwen3-coder` (auto-discovered on loopback `127.0.0.1:11434`, pure read-only chat).
+- **Kimi Code (Moonshot subscription):** [Kimi Code CLI (`kimi`)](https://github.com/MoonshotAI/kimi-cli) — run `kimi login` (OAuth device-code login, runs with `--plan`).
+- **Gemini (Google AI subscription):** [Antigravity CLI (`agy`)](https://antigravity.google) (`agy models`) and/or [Gemini CLI (`gemini`)](https://github.com/google-gemini/gemini-cli) (free Google OAuth tier, runs with `--approval-mode plan`).
 - **Codex (ChatGPT subscription):** [OpenAI Codex CLI (`codex`)](https://github.com/openai/codex) — run `codex login`.
 - **Claude (Claude subscription):** [Claude Code CLI (`claude`)](https://docs.anthropic.com/en/docs/claude-code) — run `claude auth login`.
 
