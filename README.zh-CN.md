@@ -80,7 +80,7 @@ npx -y github:aattaran/subagents-mcp --http --public-url https://<你的tunnel�
 
 ## 作者与生态
 
-- 订阅技术通讯（开源发布与架构复盘）：[Substack](https://alieyar.substack.com) · 全部项目：[zoops.dev](https://zoops.dev)
+- 订阅技术通讯（开源发布与架构复盘）：[Substack](https://alizoops.substack.com) · 全部项目：[zoops.dev](https://zoops.dev)
 - 关注 [@aattaran](https://github.com/aattaran) 获取后续开源多 Agent 工具更新
 - 需要低价 API 后端（DeepSeek / OpenRouter）？查看 [deepclaude](https://github.com/aattaran/deepclaude)（★2,200+）
 - 投票决定下一个支持的 CLI：[Discussions](https://github.com/aattaran/subagents-mcp/discussions/1) · 联系邮箱 `ali@zoops.dev`

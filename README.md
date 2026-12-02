@@ -189,7 +189,7 @@ View [subagents-mcp on Glama](https://glama.ai/mcp/servers/aattaran/subagents-mc
 
 ## Built by Ali Attaran
 
-- **Newsletter (new open-source drops & engineering teardowns):** [Subscribe on Substack](https://alieyar.substack.com)
+- **Newsletter (new open-source drops & engineering teardowns):** [Subscribe on Substack](https://alizoops.substack.com)
 - Follow [@aattaran](https://github.com/aattaran) on GitHub or browse all tools & apps at [zoops.dev](https://zoops.dev)
 - Also check out [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+) if you prefer running Claude Code on cheaper API backends
 - Vote on which subscription CLI we should add next in [Discussions](https://github.com/aattaran/subagents-mcp/discussions/1) or reach out at `ali@zoops.dev`
