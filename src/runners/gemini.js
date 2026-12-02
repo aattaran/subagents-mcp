@@ -65,7 +65,7 @@ export function discoverGeminiModels({ agyBin = 'agy', env = process.env, log = 
     });
 }
 
-export function parseAgyStream({ stdout, stderr, exitCode, killed, overflowed, spawnError, stdinErr, timeoutMs }) {
+export function parseAgyStream({ stdout, stderr, exitCode, killed, aborted, overflowed, spawnError, stdinErr, timeoutMs }) {
     if (spawnError) return { ok: false, text: `failed to start agy: ${spawnError}` };
     if (overflowed) return { ok: false, text: 'agy output exceeded stream buffer limit' };
 
@@ -105,6 +105,9 @@ export function parseAgyStream({ stdout, stderr, exitCode, killed, overflowed, s
     const errText = String(stderr ?? '').trim().slice(-800);
     const stdinNote = stdinErr ? ` (stdin: ${stdinErr})` : '';
 
+    if (aborted) {
+        return { ok: false, text: 'Gemini run aborted after client disconnected.', sessionId: conversationId };
+    }
     if (killed || lastResult?.finished_reason === 'print_timeout' || TIMEOUT_STDERR_RE.test(errText)) {
         const detail = errText ? `: ${errText}` : '';
         return { ok: false, text: `Gemini run timed out after ${Math.max(1, Math.round(timeoutMs / 60_000))} min${detail}`, sessionId: conversationId };
@@ -138,7 +141,7 @@ export function parseAgyStream({ stdout, stderr, exitCode, killed, overflowed, s
     return { ok: false, text: `${String(lastError || `agy exit ${exitCode ?? '?'}: ${errText || '(no output)'}`)}${stdinNote}`, sessionId: conversationId };
 }
 
-export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, agyBin = 'agy', env = process.env, onDelta = null }) {
+export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, agyBin = 'agy', env = process.env, onDelta = null, signal = null }) {
     const cliTimeoutSec = Math.max(1, Math.floor((timeoutMs / 1000) * CLI_TIMEOUT_FRACTION));
     const args = [
         '--input-format', 'stream-json',
@@ -166,6 +169,7 @@ export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFA
         stdinText: `${JSON.stringify({ event: 'user', message: { content: prompt } })}\n`,
         timeoutMs,
         onStdoutLine,
+        signal,
     });
     return parseAgyStream({ ...run, timeoutMs });
 }

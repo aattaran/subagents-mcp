@@ -204,4 +204,91 @@ describe('subscription-CLI /v1/messages proxy', () => {
         const errPayload = await jsonErr.json();
         assert.match(errPayload.error.message, /No cached Antigravity subscription login/);
     });
+
+    it('preserves Anthropic top-level system instructions (string and blocks) and aborts runner on client disconnect', async () => {
+        assert.equal(
+            formatMessagesPrompt([{ role: 'user', content: 'hi' }], '<system-reminder>skip</system-reminder>Be concise'),
+            'System:\nBe concise\n\nUser:\nhi',
+        );
+        assert.equal(
+            formatMessagesPrompt(
+                [{ role: 'user', content: 'hi' }],
+                [{ type: 'text', text: '<system-reminder>meta</system-reminder>First rule' }, { type: 'text', text: 'Second rule' }],
+            ),
+            'System:\nFirst rule\n\nSecond rule\n\nUser:\nhi',
+        );
+        assert.equal(formatMessagesPrompt([], 'System without messages'), '');
+
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'subagents-proxy-sys-'));
+        cleanups.push(() => fs.rmSync(tmp, { recursive: true, force: true }));
+        const cwd = ensureEmptyCwd(tmp);
+
+        const seen = [];
+        let abortedObserved = false;
+        let runnerStartedResolve;
+        const runnerStarted = new Promise((r) => { runnerStartedResolve = r; });
+
+        const proxy = await startProxyServer({
+            cwd,
+            host: '127.0.0.1',
+            port: 0,
+            runners: {
+                gemini: async ({ prompt, signal }) => {
+                    seen.push(prompt);
+                    if (prompt.includes('wait-for-abort')) {
+                        runnerStartedResolve();
+                        return await new Promise((resolve) => {
+                            if (signal?.aborted) {
+                                abortedObserved = true;
+                                resolve({ ok: false, text: 'aborted' });
+                                return;
+                            }
+                            signal?.addEventListener('abort', () => {
+                                abortedObserved = true;
+                                resolve({ ok: false, text: 'aborted' });
+                            }, { once: true });
+                        });
+                    }
+                    return { ok: true, text: `got:${prompt}` };
+                },
+                codex: async ({ prompt }) => ({ ok: true, text: prompt }),
+            },
+            log: () => {},
+        });
+        cleanups.push(() => proxy.close());
+
+        const res = await fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                model: 'claude-opus-5',
+                stream: false,
+                system: [{ type: 'text', text: 'Reply only in JSON' }],
+                messages: [{ role: 'user', content: 'status?' }],
+            }),
+        });
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.equal(body.content[0].text, 'got:System:\nReply only in JSON\n\nUser:\nstatus?');
+        assert.equal(seen[0], 'System:\nReply only in JSON\n\nUser:\nstatus?');
+
+        // Verify client disconnect triggers AbortSignal to the active runner.
+        const clientAc = new AbortController();
+        const streamPromise = fetch(`${proxy.url}/v1/messages`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            signal: clientAc.signal,
+            body: JSON.stringify({
+                model: 'claude-opus-5',
+                stream: true,
+                messages: [{ role: 'user', content: 'wait-for-abort' }],
+            }),
+        }).catch(() => {});
+
+        await runnerStarted;
+        clientAc.abort();
+        await streamPromise;
+        await new Promise((r) => setTimeout(r, 50));
+        assert.equal(abortedObserved, true);
+    });
 });

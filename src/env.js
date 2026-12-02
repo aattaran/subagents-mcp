@@ -27,9 +27,12 @@ export function ensureEmptyCwd(baseDir, name = 'sandbox-cwd') {
     return dir;
 }
 
-export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = null, timeoutMs = DEFAULT_TIMEOUT_MS, onStdoutLine = null }) {
+export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = null, timeoutMs = DEFAULT_TIMEOUT_MS, onStdoutLine = null, signal = null }) {
     if (!cwd) throw new Error('runSubprocess requires an explicit cwd');
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('runSubprocess requires a positive timeoutMs');
+    if (signal?.aborted) {
+        return Promise.resolve({ spawnError: null, stdout: '', stderr: '', exitCode: null, killed: false, aborted: true, overflowed: false, stdinErr: null });
+    }
 
     return new Promise((resolve) => {
         const child = spawn(bin, args, { cwd, env: subscriptionOnlyEnv(env), stdio: ['pipe', 'pipe', 'pipe'] });
@@ -42,14 +45,17 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
         let stdinErr = null;
         let overflowed = false;
         let killed = false;
+        let aborted = false;
         let settled = false;
         let killTimer = null;
+        let onAbort = null;
 
         const finish = (result) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
             clearTimeout(killTimer);
+            if (signal && onAbort) signal.removeEventListener('abort', onAbort);
             if (onStdoutLine && lineBuf.trim()) {
                 try { onStdoutLine(lineBuf.trim()); } catch {}
             }
@@ -64,6 +70,14 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
             }, KILL_GRACE_MS);
             killTimer.unref?.();
         };
+
+        if (signal) {
+            onAbort = () => {
+                aborted = true;
+                terminate();
+            };
+            signal.addEventListener('abort', onAbort, { once: true });
+        }
 
         const timer = setTimeout(() => {
             killed = true;
@@ -100,8 +114,8 @@ export function runSubprocess({ bin, args, cwd, env = process.env, stdinText = n
         child.stdout.on('data', (text) => append('stdout', text));
         child.stderr.on('data', (text) => append('stderr', text));
         child.stdin.on('error', (err) => { stdinErr = err.message; });
-        child.on('error', (err) => finish({ spawnError: err.message, stdout, stderr, exitCode: null, killed, overflowed, stdinErr }));
-        child.on('close', (exitCode) => finish({ spawnError: null, stdout, stderr, exitCode, killed, overflowed, stdinErr }));
+        child.on('error', (err) => finish({ spawnError: err.message, stdout, stderr, exitCode: null, killed, aborted, overflowed, stdinErr }));
+        child.on('close', (exitCode) => finish({ spawnError: null, stdout, stderr, exitCode, killed, aborted, overflowed, stdinErr }));
 
         if (stdinText !== null) child.stdin.end(stdinText);
         else child.stdin.end();

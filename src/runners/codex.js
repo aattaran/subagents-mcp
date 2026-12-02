@@ -26,7 +26,7 @@ export function discoverCodexAgents({ codexBin = 'codex', env = process.env, log
     });
 }
 
-export function parseCodexStream({ stdout, stderr, exitCode, killed, overflowed, spawnError, stdinErr, timeoutMs }) {
+export function parseCodexStream({ stdout, stderr, exitCode, killed, aborted, overflowed, spawnError, stdinErr, timeoutMs }) {
     if (spawnError) return { ok: false, text: `failed to start codex: ${spawnError}` };
     if (overflowed) return { ok: false, text: 'codex output exceeded stream buffer limit' };
 
@@ -55,6 +55,9 @@ export function parseCodexStream({ stdout, stderr, exitCode, killed, overflowed,
     const errText = String(stderr ?? '').trim().slice(-800);
     const stdinNote = stdinErr ? ` (stdin: ${stdinErr})` : '';
 
+    if (aborted) {
+        return { ok: false, text: 'Codex run aborted after client disconnected.', sessionId: threadId };
+    }
     if (killed) {
         return { ok: false, text: `Codex run timed out after ${Math.max(1, Math.round(timeoutMs / 60_000))} min`, sessionId: threadId };
     }
@@ -66,7 +69,7 @@ export function parseCodexStream({ stdout, stderr, exitCode, killed, overflowed,
     return { ok: true, text, sessionId: threadId };
 }
 
-export async function runCodex({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, codexBin = 'codex', env = process.env }) {
+export async function runCodex({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, codexBin = 'codex', env = process.env, signal = null }) {
     const args = resumeId
         ? ['exec', 'resume', '--skip-git-repo-check', '--json', '-c', 'sandbox_mode="read-only"', resumeId, '-']
         : ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--json', '-'];
@@ -78,6 +81,7 @@ export async function runCodex({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIME
         env,
         stdinText: `${prompt}\n`,
         timeoutMs,
+        signal,
     });
     return parseCodexStream({ ...run, timeoutMs });
 }

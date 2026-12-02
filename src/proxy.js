@@ -55,7 +55,7 @@ function extractText(content) {
         .join('\n\n');
 }
 
-export function formatMessagesPrompt(messages) {
+export function formatMessagesPrompt(messages, system = null) {
     if (!Array.isArray(messages) || !messages.length) return '';
     const turns = [];
     for (const msg of messages) {
@@ -64,8 +64,13 @@ export function formatMessagesPrompt(messages) {
         turns.push({ role: msg.role === 'assistant' ? 'Assistant' : 'User', text });
     }
     if (!turns.length) return '';
-    if (turns.length === 1 && turns[0].role === 'User') return turns[0].text;
-    return turns.map((t) => `${t.role}:\n${t.text}`).join('\n\n');
+    const systemText = extractText(system);
+    if (!systemText) {
+        if (turns.length === 1 && turns[0].role === 'User') return turns[0].text;
+        return turns.map((t) => `${t.role}:\n${t.text}`).join('\n\n');
+    }
+    const formattedTurns = turns.map((t) => `${t.role}:\n${t.text}`).join('\n\n');
+    return `System:\n${systemText}\n\n${formattedTurns}`;
 }
 
 function readRawBody(req) {
@@ -181,7 +186,7 @@ export async function startProxyServer({
             return;
         }
 
-        const prompt = formatMessagesPrompt(payload.messages);
+        const prompt = formatMessagesPrompt(payload.messages, payload.system);
         if (!prompt) {
             res.writeHead(400, { 'content-type': 'application/json' });
             res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'No text prompt found in messages' } }));
@@ -190,6 +195,13 @@ export async function startProxyServer({
 
         const msgId = `msg_${crypto.randomBytes(12).toString('hex')}`;
         const wantStream = Boolean(payload.stream);
+        const ac = new AbortController();
+        const abortIfDisconnected = () => {
+            if (!res.writableEnded) ac.abort();
+        };
+        req.once('aborted', abortIfDisconnected);
+        res.once('close', abortIfDisconnected);
+
         log(`[subagents-proxy] ${payload.model} -> ${route.provider}:${route.model} (${wantStream ? 'stream' : 'json'}, ${prompt.length} chars)`);
 
         if (wantStream) {
@@ -227,7 +239,8 @@ export async function startProxyServer({
                 });
             };
 
-            const outcome = await runner({ model: route.model, cwd, prompt, timeoutMs, onDelta });
+            const outcome = await runner({ model: route.model, cwd, prompt, timeoutMs, onDelta, signal: ac.signal });
+            if (ac.signal.aborted || res.writableEnded || res.destroyed) return;
             if (!outcome.ok) {
                 const errText = `[${route.label} error] ${outcome.text}`;
                 sse(res, 'content_block_delta', {
@@ -255,7 +268,8 @@ export async function startProxyServer({
             return;
         }
 
-        const outcome = await runner({ model: route.model, cwd, prompt, timeoutMs });
+        const outcome = await runner({ model: route.model, cwd, prompt, timeoutMs, signal: ac.signal });
+        if (ac.signal.aborted || res.writableEnded || res.destroyed) return;
         if (!outcome.ok) {
             res.writeHead(502, { 'content-type': 'application/json' });
             res.end(JSON.stringify({ type: 'error', error: { type: 'api_error', message: `${route.label} failed: ${outcome.text}` } }));
