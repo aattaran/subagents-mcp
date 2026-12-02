@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { ensureEmptyCwd, subscriptionOnlyEnv } from '../src/env.js';
+import { ensureEmptyCwd, runSubprocess, subscriptionOnlyEnv } from '../src/env.js';
 
 const tmpDirs = [];
 
@@ -41,5 +41,23 @@ describe('env sanitization & isolated cwd', () => {
 
         fs.writeFileSync(path.join(dir, 'stray.txt'), 'nope');
         assert.throws(() => ensureEmptyCwd(base), /must be empty/);
+    });
+
+    it('aborts an active subprocess cleanly when AbortSignal fires', async () => {
+        const base = fs.mkdtempSync(path.join(os.tmpdir(), 'subagents-abort-'));
+        tmpDirs.push(base);
+        const cwd = ensureEmptyCwd(base);
+        const ac = new AbortController();
+        setTimeout(() => ac.abort(), 80);
+
+        const res = await runSubprocess({
+            bin: process.execPath,
+            args: ['-e', 'setInterval(() => {}, 1000)'],
+            cwd,
+            timeoutMs: 10_000,
+            signal: ac.signal,
+        });
+        assert.equal(res.aborted, true);
+        assert.equal(res.killed, false);
     });
 });

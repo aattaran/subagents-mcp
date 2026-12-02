@@ -26,9 +26,10 @@ export function discoverClaudeAgents({ claudeBin = 'claude', env = process.env, 
     });
 }
 
-export function parseClaudeOutput({ stdout, stderr, exitCode, killed, overflowed, spawnError, stdinErr, timeoutMs }) {
+export function parseClaudeOutput({ stdout, stderr, exitCode, killed, aborted, overflowed, spawnError, stdinErr, timeoutMs }) {
     if (spawnError) return { ok: false, text: `failed to start claude: ${spawnError}` };
     if (overflowed) return { ok: false, text: 'claude output exceeded stream buffer limit' };
+    if (aborted) return { ok: false, text: 'Claude run aborted after client disconnected.' };
     if (killed) return { ok: false, text: `Claude run timed out after ${Math.max(1, Math.round(timeoutMs / 60_000))} min` };
 
     const errText = String(stderr ?? '').trim().slice(-800);
@@ -49,7 +50,7 @@ export function parseClaudeOutput({ stdout, stderr, exitCode, killed, overflowed
     return { ok: true, text, sessionId };
 }
 
-export async function runClaude({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, claudeBin = 'claude', env = process.env }) {
+export async function runClaude({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, claudeBin = 'claude', env = process.env, signal = null }) {
     const args = [
         '-p', prompt,
         '--output-format', 'json',
@@ -57,6 +58,6 @@ export async function runClaude({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIM
         '--permission-mode', 'plan',
         ...(resumeId ? ['--resume', resumeId] : []),
     ];
-    const run = await runSubprocess({ bin: claudeBin, args, cwd, env, timeoutMs });
+    const run = await runSubprocess({ bin: claudeBin, args, cwd, env, timeoutMs, signal });
     return parseClaudeOutput({ ...run, timeoutMs });
 }
