@@ -174,6 +174,14 @@ Runs Node's built-in test runner (`node --test`) across environment sanitization
 
 > **Subscription terms note:** Before driving any subscription CLI from a custom setup or UI, verify that your usage complies with the provider's current subscription Terms of Service. Never put a paid API key into this tool's environment.
 
+## Glama MCP Directory
+
+[![subagents-mcp MCP server](https://glama.ai/mcp/servers/aattaran/subagents-mcp/badge)](https://glama.ai/mcp/servers/aattaran/subagents-mcp)
+
+View [subagents-mcp on Glama](https://glama.ai/mcp/servers/aattaran/subagents-mcp) to browse its MCP tools, check its quality score, or test it online with [MCP Inspector](https://glama.ai/mcp/inspector).
+
+---
+
 ## License
 
 MIT
