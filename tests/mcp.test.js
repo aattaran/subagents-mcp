@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -101,5 +103,19 @@ describe('subagents-mcp end-to-end (in-memory & Streamable HTTP)', () => {
         const sent = textOf(await client.callTool({ name: 'send_to_agent', arguments: { agent: 'codex', message: 'ping' } }));
         const rep = textOf(await client.callTool({ name: 'get_reply', arguments: { conversation_id: sent.conversation_id, after: 0, wait_seconds: 5 } }));
         assert.equal(rep.replies[0].text, 'codex:ping');
+    });
+
+    it('runs cli.js --list when invoked via a bin symlink (npx / npm i -g)', () => {
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'subagents-bin-'));
+        cleanups.push(() => fs.rmSync(tmp, { recursive: true, force: true }));
+        const cliPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/cli.js');
+        const linkPath = path.join(tmp, 'subagents-mcp');
+        fs.symlinkSync(cliPath, linkPath);
+        const out = execFileSync(process.execPath, [linkPath, '--list'], {
+            env: { ...process.env, PATH: tmp },
+            encoding: 'utf8',
+        });
+        const parsed = JSON.parse(out);
+        assert.ok(Array.isArray(parsed.agents));
     });
 });

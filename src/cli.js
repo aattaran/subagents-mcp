@@ -147,7 +147,16 @@ async function main() {
     log(`[subagents-mcp] stdio MCP ready (${agents.length} subscription agent(s))`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isExecutedDirectly() {
+    if (!process.argv[1]) return false;
+    try {
+        return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+        return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+    }
+}
+
+if (isExecutedDirectly()) {
     main().catch((err) => {
         console.error(`[subagents-mcp] fatal: ${err.message}`);
         process.exit(1);

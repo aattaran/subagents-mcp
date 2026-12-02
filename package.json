@@ -1,6 +1,7 @@
 {
   "name": "subagents-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.aattaran/subagents-mcp",
   "description": "Subscription-only multi-model MCP server: use your Google (Gemini via agy), ChatGPT (Codex), and Claude subscriptions as selectable agents in claude.ai and Claude Code with $0 API billing.",
   "type": "module",
   "license": "MIT",
@@ -17,6 +18,8 @@
     "browser/",
     "claude-agents/",
     "screenshots/",
+    "server.json",
+    "glama.json",
     "README.md",
     "LICENSE"
   ],

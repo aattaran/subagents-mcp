@@ -58,22 +58,21 @@ Install and sign in (via subscription login, **no API keys**) to whichever CLIs 
 
 ## Quick Start
 
-```bash
-git clone https://github.com/aattaran/subagents-mcp.git
-cd subagents-mcp
-npm install
+### 1. One-Command Install in Claude Code (no git clone needed)
 
-# Check which subscription agents are detected on this machine
-node src/cli.js --list
-```
-
-### 1. Use in Claude Code (stdio MCP + `/agents`)
-
-Register the MCP server once:
+Register the MCP server directly via `npx`:
 
 ```bash
-claude mcp add subagents -- node /absolute/path/to/subagents-mcp/src/cli.js
+claude mcp add subagents -- npx -y github:aattaran/subagents-mcp
 ```
+
+Verify which subscription agents are detected on your machine:
+
+```bash
+npx -y github:aattaran/subagents-mcp --list
+```
+
+*(Prefer a local checkout? `git clone https://github.com/aattaran/subagents-mcp.git && cd subagents-mcp && npm install && node src/cli.js --list`.)*
 
 Optional — copy the bundled subagent presets so `gemini` and `codex` show up directly in Claude Code's `/agents` picker:
 
@@ -181,6 +180,12 @@ Runs Node's built-in test runner (`node --test`) across environment sanitization
 View [subagents-mcp on Glama](https://glama.ai/mcp/servers/aattaran/subagents-mcp) to browse its MCP tools, check its quality score, or test it online with [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ---
+
+## Built by Ali Attaran
+
+- Follow [@aattaran](https://github.com/aattaran) for upcoming open-source multi-agent tools (IDE launchers, multi-machine bridges, and local-first coding UIs)
+- Also check out [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+) if you prefer running Claude Code on cheaper API backends
+- Vote on which subscription CLI we should add next in [Discussions](https://github.com/aattaran/subagents-mcp/discussions/1) or reach out at `ali@zoops.dev`
 
 ## License
 
