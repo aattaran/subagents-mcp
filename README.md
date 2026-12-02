@@ -5,7 +5,7 @@
 
 **Use your existing Google (Gemini), ChatGPT (Codex), and Claude subscriptions as selectable agents inside Claude Code and `claude.ai` — with \$0 API billing and zero API proxying.**
 
-![subagents-mcp overview](screenshots/hero.svg)
+![subagents-mcp demo](screenshots/demo.gif)
 
 Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions. From the author of [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+), `subagents-mcp` exposes your locally signed-in subscription CLIs (`agy`, `codex`, `claude`) over the standard **Model Context Protocol (MCP)** so you can select and message Gemini, Codex, and Claude side by side with multi-turn session resume.
 
@@ -22,6 +22,8 @@ Pay-per-token API proxies get expensive fast when you already pay for monthly AI
 ---
 
 ## How It Works
+
+![subagents-mcp architecture](screenshots/hero.svg)
 
 ```
 Claude Code / Cursor / Antigravity / claude.ai (MCP client)
