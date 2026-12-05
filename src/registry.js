@@ -52,7 +52,8 @@ export function createRegistry({
         agentsById.set(agent.id, { id: agent.id, provider: agent.provider, label: String(agent.label || agent.id) });
     }
 
-    const conversations = new Map(); // id -> { id, agent, provider, sessionId, status, replies, createdAt }
+    const startedAt = now();
+    const conversations = new Map(); // id -> { id, agent, provider, sessionId, status, replies, createdAt, updatedAt, activeTurns }
     const waiters = new Map(); // id -> Set<() => void>
     const convChains = new Map(); // id -> Promise<void>
     const activeByAgent = new Map(); // agentId -> count
@@ -64,16 +65,59 @@ export function createRegistry({
         waiters.delete(id);
     }
 
-    async function withSlot(fn) {
-        if (running >= MAX_CONCURRENT_RUNS) {
-            await new Promise((resolve) => slotQueue.push(resolve));
+    function releaseSlot() {
+        while (slotQueue.length > 0) {
+            const next = slotQueue.shift();
+            if (next.signal?.aborted) continue;
+            next.grant();
+            return;
         }
-        running++;
+        running--;
+    }
+
+    async function withSlot(fn, signal) {
+        if (signal?.aborted) return;
+        if (running >= MAX_CONCURRENT_RUNS) {
+            const acquired = await new Promise((resolve) => {
+                const entry = {
+                    signal,
+                    grant: () => {
+                        signal?.removeEventListener('abort', onAbort);
+                        resolve(true);
+                    },
+                };
+                const onAbort = () => {
+                    const idx = slotQueue.indexOf(entry);
+                    if (idx !== -1) slotQueue.splice(idx, 1);
+                    resolve(false);
+                };
+                signal?.addEventListener('abort', onAbort, { once: true });
+                slotQueue.push(entry);
+            });
+            if (!acquired) return;
+        } else {
+            running++;
+        }
         try {
-            return await fn();
+            if (!signal?.aborted) await fn();
         } finally {
-            running--;
-            slotQueue.shift()?.();
+            releaseSlot();
+        }
+    }
+
+    function evictOldestConversation() {
+        let victim = null;
+        for (const [id, c] of conversations) {
+            if (c.status !== 'working') {
+                victim = id;
+                break;
+            }
+        }
+        if (victim === null) victim = conversations.keys().next().value;
+        if (victim !== undefined) {
+            conversations.delete(victim);
+            convChains.delete(victim);
+            notify(victim);
         }
     }
 
@@ -101,11 +145,10 @@ export function createRegistry({
                 return { ok: false, error: `Unknown agent "${agentId}". Available: ${known}` };
             }
             if (conversations.size >= MAX_CONVERSATIONS) {
-                const oldest = conversations.keys().next().value;
-                conversations.delete(oldest);
-                convChains.delete(oldest);
+                evictOldestConversation();
             }
             const id = `c_${crypto.randomBytes(9).toString('base64url')}`;
+            const ts = now();
             conv = {
                 id,
                 agent: spec.id,
@@ -113,16 +156,24 @@ export function createRegistry({
                 sessionId: undefined,
                 status: 'working',
                 replies: [],
-                createdAt: now(),
+                createdAt: ts,
+                updatedAt: ts,
+                activeTurns: new Set(),
             };
             conversations.set(id, conv);
         }
 
+        const turn = { ac: new AbortController(), cancelled: false };
+        conv.activeTurns.add(turn);
         conv.status = 'working';
+        conv.updatedAt = now();
+        conversations.delete(conv.id);
+        conversations.set(conv.id, conv);
         activeByAgent.set(conv.agent, (activeByAgent.get(conv.agent) || 0) + 1);
 
         const prev = convChains.get(conv.id) || Promise.resolve();
         const runTurn = prev.then(() => withSlot(async () => {
+            if (turn.cancelled || turn.ac.signal.aborted) return;
             const runner = runners[conv.provider];
             let outcome;
             try {
@@ -132,23 +183,32 @@ export function createRegistry({
                     prompt: message,
                     resumeId: conv.sessionId,
                     timeoutMs,
+                    signal: turn.ac.signal,
                 });
             } catch (err) {
                 outcome = { ok: false, text: `Runner crashed: ${err.message}` };
             }
-            if (outcome.sessionId) conv.sessionId = outcome.sessionId;
+            if (outcome?.sessionId) conv.sessionId = outcome.sessionId;
+            if (turn.cancelled || turn.ac.signal.aborted) return;
             conv.replies.push({
                 from: conv.agent,
                 text: String(outcome.text ?? ''),
                 ok: Boolean(outcome.ok),
                 at: new Date(now()).toISOString(),
             });
-            conv.status = 'answered';
-            notify(conv.id);
-        })).finally(() => {
+            conv.updatedAt = now();
+        }, turn.ac.signal)).finally(() => {
+            conv.activeTurns.delete(turn);
             const left = (activeByAgent.get(conv.agent) || 1) - 1;
             if (left <= 0) activeByAgent.delete(conv.agent);
             else activeByAgent.set(conv.agent, left);
+            if (!turn.cancelled) {
+                if (conv.activeTurns.size === 0) {
+                    conv.status = 'answered';
+                    conv.updatedAt = now();
+                }
+                notify(conv.id);
+            }
         });
 
         convChains.set(conv.id, runTurn);
@@ -158,7 +218,7 @@ export function createRegistry({
     async function getReply({ conversationId, after = 0, waitSeconds = 20 }) {
         const conv = conversations.get(conversationId);
         if (!conv) return { ok: false, error: `Unknown conversation_id "${conversationId}".` };
-        if (conv.replies.length <= after && waitSeconds > 0) {
+        if (conv.status === 'working' && conv.replies.length <= after && waitSeconds > 0) {
             await new Promise((resolve) => {
                 const set = waiters.get(conversationId) || new Set();
                 const done = () => {
@@ -182,9 +242,78 @@ export function createRegistry({
         };
     }
 
+    function listConversations({ status, limit = 50 } = {}) {
+        const out = [];
+        for (const c of [...conversations.values()].reverse()) {
+            if (status && c.status !== status) continue;
+            out.push({
+                conversation_id: c.id,
+                agent: c.agent,
+                provider: c.provider,
+                status: c.status,
+                reply_count: c.replies.length,
+                created_at: new Date(c.createdAt).toISOString(),
+                updated_at: new Date(c.updatedAt).toISOString(),
+            });
+            if (out.length >= limit) break;
+        }
+        return out;
+    }
+
+    function cancelConversation(conversationId) {
+        const conv = conversations.get(conversationId);
+        if (!conv) return { ok: false, error: `Unknown conversation_id "${conversationId}".` };
+        let cancelledTurns = 0;
+        for (const turn of conv.activeTurns) {
+            if (turn.cancelled) continue;
+            turn.cancelled = true;
+            turn.ac.abort();
+            cancelledTurns++;
+        }
+        if (cancelledTurns > 0) {
+            conv.status = 'cancelled';
+            conv.updatedAt = now();
+            notify(conv.id);
+        }
+        return {
+            ok: true,
+            conversation_id: conv.id,
+            agent: conv.agent,
+            status: conv.status,
+            cancelled: cancelledTurns > 0,
+            cancelled_turns: cancelledTurns,
+        };
+    }
+
+    function getStatus() {
+        const byProvider = {};
+        for (const a of agentsById.values()) {
+            byProvider[a.provider] = (byProvider[a.provider] || 0) + 1;
+        }
+        const convCounts = { total: conversations.size, working: 0, answered: 0, cancelled: 0 };
+        for (const c of conversations.values()) {
+            if (c.status in convCounts) convCounts[c.status]++;
+        }
+        return {
+            ok: true,
+            uptime_seconds: Math.max(0, Math.floor((now() - startedAt) / 1000)),
+            agents: {
+                total: agentsById.size,
+                busy: activeByAgent.size,
+                by_provider: byProvider,
+            },
+            concurrency: {
+                active_runs: running,
+                queued_runs: slotQueue.length,
+                max_concurrent_runs: MAX_CONCURRENT_RUNS,
+            },
+            conversations: convCounts,
+        };
+    }
+
     function settled() {
         return Promise.all([...convChains.values()]);
     }
 
-    return { listAgents, send, getReply, settled };
+    return { listAgents, send, getReply, listConversations, cancelConversation, getStatus, settled };
 }

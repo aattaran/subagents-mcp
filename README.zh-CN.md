@@ -72,9 +72,12 @@ npx -y github:aattaran/subagents-mcp --http --public-url https://<你的tunnel�
 
 | 工具 | 说明 |
 | --- | --- |
-| `list_agents` | 列出本机所有已发现的模型与状态 |
+| `list_agents` | 列出本机所有已发现的本地 Ollama 与订阅制 CLI 模型及繁忙状态 |
 | `send_to_agent` | 向指定模型发起新对话或传入 `conversation_id` 继续多轮对话 |
-| `get_reply` | 长轮询获取模型回复（避免长推理导致 MCP 超时） |
+| `get_reply` | 长轮询获取模型回复（避免长推理导致 MCP 超时；已完成或已取消时立即返回） |
+| `list_conversations` | 按最新优先列出当前与历史会话（支持按 `status` 过滤与 `limit` 限制） |
+| `cancel_conversation` | 中止运行中或排队中的会话轮次，立即终止底层子进程/请求并释放并发槽位 |
+| `get_status` | 查看服务健康状态、版本、运行时间、各后端已发现模型数与并发槽位使用情况 |
 
 ---
 

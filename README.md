@@ -31,10 +31,13 @@ Pay-per-token API proxies get expensive fast when you already pay for monthly AI
 Claude Code / Cursor / Antigravity / claude.ai (MCP client)
         │  MCP (stdio or Streamable HTTP)
         ▼
-  subagents-mcp  (list_agents / send_to_agent / get_reply)
+  subagents-mcp  (list_agents · send_to_agent · get_reply · list_conversations · cancel_conversation · get_status)
         │  strips EVERY *_API_KEY & GOOGLE_APPLICATION_CREDENTIALS
         │  runs inside an isolated empty 0700 directory
-        ├──► agy    (Google AI subscription — Gemini models, all tool actions denied)
+        ├──► ollama (local loopback 127.0.0.1:11434 — DeepSeek/Qwen/GLM, pure read-only chat)
+        ├──► kimi   (Moonshot Kimi Code subscription — --plan mode)
+        ├──► agy    (Google AI subscription — Gemini models, all 7 wildcard tool actions denied)
+        ├──► gemini (Google OAuth free tier — --approval-mode plan)
         ├──► codex  (ChatGPT subscription — read-only sandbox)
         └──► claude (Claude subscription — read-only plan mode)
 ```
@@ -159,9 +162,12 @@ Binds to `127.0.0.1:3456` by default and requires `Authorization: Bearer <token>
 
 | Tool | Description |
 |------|-------------|
-| `list_agents` | Lists every discovered subscription agent (`id`, `provider`, `label`, `busy`). |
+| `list_agents` | Lists every discovered local Ollama and subscription CLI agent (`id`, `provider`, `label`, `busy`). |
 | `send_to_agent` | Starts or continues a conversation (`agent`, `message`, optional `conversation_id`). Returns `conversation_id` immediately so long turns never time out MCP calls. |
-| `get_reply` | Long-polls (up to 25s per call) for replies newer than `after` and returns `{ status, replies }`. |
+| `get_reply` | Long-polls (up to 25s per call) for replies newer than `after` while working, or returns immediately once `answered` or `cancelled`. |
+| `list_conversations` | Lists active and recent conversations (newest first, optional `status` filter and `limit`) to resume, poll, or cancel. |
+| `cancel_conversation` | Aborts any in-flight or queued turn for a `conversation_id`, terminating its subprocess/request and freeing the concurrency slot. |
+| `get_status` | Reports server health, version, uptime, discovered agents by provider, concurrency slot usage, and conversation counts. |
 
 ---
 

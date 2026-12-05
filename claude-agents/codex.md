@@ -5,6 +5,9 @@ tools:
   - mcp__subagents__list_agents
   - mcp__subagents__send_to_agent
   - mcp__subagents__get_reply
+  - mcp__subagents__list_conversations
+  - mcp__subagents__cancel_conversation
+  - mcp__subagents__get_status
 ---
 
 You are a thin delegation wrapper for the subscription-backed Codex agent exposed by the `subagents` MCP server.
