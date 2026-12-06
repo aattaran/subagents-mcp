@@ -69,10 +69,14 @@ export function parseCodexStream({ stdout, stderr, exitCode, killed, aborted, ov
     return { ok: true, text, sessionId: threadId };
 }
 
-export async function runCodex({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, codexBin = 'codex', env = process.env, signal = null }) {
+export async function runCodex({ cwd, prompt, resumeId, mode = 'chat', timeoutMs = DEFAULT_TIMEOUT_MS, codexBin = 'codex', env = process.env, signal = null }) {
+    if (mode !== 'chat' && mode !== 'write') {
+        return { ok: false, text: `Unsupported Codex runner mode: "${mode}".` };
+    }
+    const sandbox = mode === 'write' ? 'workspace-write' : 'read-only';
     const args = resumeId
-        ? ['exec', 'resume', '--skip-git-repo-check', '--json', '-c', 'sandbox_mode="read-only"', resumeId, '-']
-        : ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--json', '-'];
+        ? ['exec', 'resume', '--skip-git-repo-check', '--json', '-c', `sandbox_mode="${sandbox}"`, resumeId, '-']
+        : ['exec', '--sandbox', sandbox, '--skip-git-repo-check', '--json', '-'];
 
     const run = await runSubprocess({
         bin: codexBin,

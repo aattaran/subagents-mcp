@@ -70,9 +70,13 @@ export function parseGeminiCliStream({ stdout, stderr, exitCode, killed, aborted
     return { ok: true, text, sessionId };
 }
 
-export async function runGeminiCli({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, geminiBin = 'gemini', env = process.env, signal = null }) {
+export async function runGeminiCli({ cwd, prompt, resumeId, mode = 'chat', timeoutMs = DEFAULT_TIMEOUT_MS, geminiBin = 'gemini', env = process.env, signal = null }) {
+    if (mode !== 'chat' && mode !== 'write') {
+        return { ok: false, text: `Unsupported Gemini CLI runner mode: "${mode}".` };
+    }
+    const approvalMode = mode === 'write' ? 'auto_edit' : 'plan';
     const args = [
-        '--approval-mode', 'plan',
+        '--approval-mode', approvalMode,
         '--output-format', 'stream-json',
         ...(resumeId ? ['--resume', resumeId] : []),
         '--prompt', prompt,

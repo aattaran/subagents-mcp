@@ -5,7 +5,7 @@ English | [简体中文](README.zh-CN.md)
 [![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Use DeepSeek, Qwen, GLM (via local Ollama), Kimi Code, Google Gemini (`agy` + `gemini`), ChatGPT Codex, and Claude inside Claude Code and `claude.ai` — with \$0 API billing and zero API keys.**
+**Use DeepSeek, Qwen, GLM (via local Ollama), Kimi Code, Google Gemini (`agy` + `gemini`), ChatGPT Codex, and Claude inside Claude Code, OpenWorker, Cursor, and `claude.ai` — with \$0 API billing, isolated git-worktree builds, and cross-family adversarial code review.**
 
 ![subagents-mcp demo](screenshots/demo.gif)
 
@@ -30,28 +30,33 @@ Pay-per-token API proxies get expensive fast when you already pay for monthly AI
 ![subagents-mcp architecture](screenshots/hero.svg)
 
 ```
-Claude Code / Cursor / Antigravity / claude.ai (MCP client)
+Claude Code / OpenWorker / Cursor / Antigravity / claude.ai (MCP client)
         │  MCP (stdio or Streamable HTTP)
         ▼
-  subagents-mcp  (list_agents · send_to_agent · get_reply · list_conversations · cancel_conversation · get_status)
+  subagents-mcp
+   ├─ Read-only chat & reviews (empty 0700 dir): send_to_agent · review_diff
+   ├─ Opt-in isolated builds (--allow-repo):     build_in_worktree · remove_worktree
+   └─ Lifecycle:                                 list_agents · get_reply · list_conversations · cancel_conversation · get_status
         │  strips EVERY *_API_KEY & GOOGLE_APPLICATION_CREDENTIALS
-        │  runs inside an isolated empty 0700 directory
-        ├──► ollama (local loopback 127.0.0.1:11434 — DeepSeek/Qwen/GLM, pure read-only chat)
-        ├──► kimi   (Moonshot Kimi Code subscription — --plan mode)
-        ├──► agy    (Google AI subscription — Gemini models, all 7 wildcard tool actions denied)
-        ├──► gemini (Google OAuth free tier — --approval-mode plan)
-        ├──► codex  (ChatGPT subscription — read-only sandbox)
-        └──► claude (Claude subscription — read-only plan mode)
+        ├──► ollama (local loopback 127.0.0.1:11434 — DeepSeek/Qwen/GLM, pure read-only chat/review)
+        ├──► kimi   (Moonshot Kimi Code subscription — --plan read-only)
+        ├──► agy    (Google AI subscription — read-only chat OR Linux bwrap + git-worktree write mode)
+        ├──► gemini (Google OAuth free tier — plan OR auto_edit worktree write mode)
+        ├──► codex  (ChatGPT subscription — read-only OR workspace-write worktree mode)
+        └──► claude (Claude subscription — plan OR acceptEdits worktree mode, Bash/Web disallowed)
 ```
 
 ### Hard Safety & Cost Guarantees
 - **\$0 API billing by construction:** every `*_API_KEY` environment variable (`GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, etc.) and `GOOGLE_APPLICATION_CREDENTIALS` are stripped before spawning any CLI. If you aren't signed in to a subscription, the CLI reports it instead of silently billing an API key.
-- **No workspace mutation:** all runners execute in an isolated empty `0700` directory (`~/.local/state/subagents-mcp/sandbox-cwd`) and fail loudly on startup if it is non-empty.
-- **Hard tool lockout:**
-  - `agy` runs with session-only `--settings` pinning `toolPermission: "request-review"` and denying all 7 wildcard permission categories (`command(*)`, `write_file(*)`, `read_file(*)`, `mcp(*)`, `execute_url(*)`, `download_url(*)`, `read_url(*)`).
-  - `codex` runs with `--sandbox read-only` (and `-c sandbox_mode="read-only"` on resume).
-  - `claude` runs with `--permission-mode plan`.
-- **Multi-turn context:** passing `conversation_id` back to `send_to_agent` resumes the underlying CLI conversation (`--conversation`, `codex exec resume`, `--resume`).
+- **Read-only by default:** with zero extra flags, every `send_to_agent` and `review_diff` run executes strictly read-only in an isolated empty `0700` directory (`~/.local/state/subagents-mcp/sandbox-cwd`) and fails loudly on startup if it is non-empty.
+- **Opt-in isolated worktree builds (`--allow-repo <path>`):** `build_in_worktree` refuses to run unless the target repo is explicitly allowlisted via `--allow-repo`. Each build runs on its own fresh git worktree branch (`subagents/<repo>-<hash>`) under a sibling `0700` directory (`~/.local/state/subagents-mcp-worktrees`, capped at 20), never touching your main checkout.
+- **Secret masking & sandbox lockouts:**
+  - `review_diff` automatically excludes all `.env*` files from git diffs sent to reviewers.
+  - `agy` write mode runs inside a **Linux bubblewrap (`bwrap`)** mount+PID namespace (`--ro-bind / /`, writable worktree only, read-only `.git`, kernel `--ro-bind /dev/null` masking over tracked `.env*` files, plus exact-path denies) and fails closed if `bwrap` is unavailable.
+  - `codex` runs `--sandbox read-only` (chat) or `--sandbox workspace-write` (worktree build).
+  - `claude` runs `--permission-mode plan` (chat) or `--permission-mode acceptEdits --disallowedTools Bash,WebFetch,WebSearch` (worktree build).
+  - `gemini` CLI runs `--approval-mode plan` (chat) or `--approval-mode auto_edit` (worktree build).
+- **Multi-turn context:** passing `conversation_id` back to `send_to_agent` or `build_in_worktree` resumes the underlying CLI conversation (`--conversation`, `codex exec resume`, `--resume`) in the same sandbox/worktree.
 
 ---
 
@@ -71,11 +76,49 @@ Install and sign in (via subscription login or local Ollama, **no API keys**) to
 
 ### 1. One-Command Install in Claude Code (no git clone needed)
 
-Register the MCP server directly via `npx`:
+Register the MCP server directly via `npx` (read-only by default):
 
 ```bash
 claude mcp add subagents -- npx -y github:aattaran/subagents-mcp
 ```
+
+To enable **isolated git-worktree builds & repo diff reviews** (`v0.4`), pass `--allow-repo <path>` (repeatable):
+
+```bash
+claude mcp add subagents -- npx -y github:aattaran/subagents-mcp --allow-repo /path/to/your/repo
+```
+
+### 1b. Plug Into OpenWorker (`andrewyng/openworker`) for \$0-API Subscription Subagents
+
+Already running [OpenWorker](https://github.com/andrewyng/openworker)? OpenWorker bills pay-per-token API keys (or local Ollama). Add `subagents-mcp` as a stdio MCP server in OpenWorker's MCP config to let OpenWorker delegate tasks and cross-family code reviews to your existing Claude, Codex, Gemini, Kimi, and Ollama subscriptions at **\$0 API billing**:
+
+```json
+{
+  "mcpServers": {
+    "subagents": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:aattaran/subagents-mcp",
+        "--allow-repo",
+        "/path/to/your/repo"
+      ]
+    }
+  }
+}
+```
+
+*(Omit `--allow-repo` to keep `subagents-mcp` strictly read-only for second opinions and raw `review_diff` audits.)*
+
+### 1c. Benchmark-Proven Workflow: Worktree Build → Cross-Family Review (`v0.4`)
+
+Our [126-run benchmark](https://aattaran.github.io/agent-orchestration-bench/) proved that pairing a **fast builder** with a **reviewer from a different model family** runs **2.8× faster** and catches up to **3× more real bugs** than single-family or built-in Orchestrator loops. `v0.4` encodes that loop directly into 3 MCP tools:
+
+1. **`build_in_worktree`** — spawns a write-capable agent (`gemini-4-hydrogen`, `codex`, `claude`, `gemini-cli`) on a fresh isolated git worktree branch (`subagents/<repo>-<hash>`) without touching your main checkout.
+2. **`review_diff`** — diffs the worktree (automatically stripping `.env*` files) and sends it to a read-only reviewer from a **different provider family** (same-family reviews are refused by default unless `allow_same_family: true`). `get_reply` returns a structured `VERDICT: PASS | FAIL`.
+3. **Fix & clean up** — on `FAIL`, call `build_in_worktree(conversation_id=...)` to fix in-place with full multi-turn context; once `PASS` and merged, call **`remove_worktree`** to prune the branch and worktree.
+
+*(Need a zero-flag quick audit? `review_diff(agent="codex", diff="...", builder_agent="claude")` works out of the box without `--allow-repo`.)*
 
 Verify which subscription agents are detected on your machine:
 
@@ -164,12 +207,15 @@ Binds to `127.0.0.1:3456` by default and requires `Authorization: Bearer <token>
 
 | Tool | Description |
 |------|-------------|
-| `list_agents` | Lists every discovered local Ollama and subscription CLI agent (`id`, `provider`, `label`, `busy`). |
-| `send_to_agent` | Starts or continues a conversation (`agent`, `message`, optional `conversation_id`). Returns `conversation_id` immediately so long turns never time out MCP calls. |
-| `get_reply` | Long-polls (up to 25s per call) for replies newer than `after` while working, or returns immediately once `answered` or `cancelled`. |
-| `list_conversations` | Lists active and recent conversations (newest first, optional `status` filter and `limit`) to resume, poll, or cancel. |
+| `list_agents` | Lists every discovered local Ollama and subscription CLI agent (`id`, `provider`, `family`, `write_capable`, `label`, `busy`). |
+| `send_to_agent` | Starts or continues a strictly read-only conversation (`agent`, `message`, optional `conversation_id`). Returns `conversation_id` immediately so long turns never time out MCP calls. |
+| `build_in_worktree` | Runs a write-capable subscription agent on a fresh isolated git worktree branch for an `--allow-repo` repository (or continues fixing in the same worktree via `conversation_id`). Main checkout stays untouched. |
+| `review_diff` | Runs a read-only cross-family adversarial code review on a `build_conversation_id`, allowlisted `repo_path`, or raw `diff` text. Strips `.env*` files, enforces different builder/reviewer model families by default, and returns a structured `PASS`/`FAIL` verdict. |
+| `remove_worktree` | Safely removes an isolated worktree and its `subagents/*` branch created by `build_in_worktree` (idempotent; never touches the main checkout). |
+| `get_reply` | Long-polls (up to 25s per call) for replies newer than `after` while working, or returns immediately once `answered` or `cancelled`. Includes `worktree.changed_files` for builds and `review.verdict` for reviews. |
+| `list_conversations` | Lists active and recent conversations (newest first, optional `status` filter and `limit`) with `kind` (`chat`/`build`/`review`) and worktree/verdict metadata. |
 | `cancel_conversation` | Aborts any in-flight or queued turn for a `conversation_id`, terminating its subprocess/request and freeing the concurrency slot. |
-| `get_status` | Reports server health, version, uptime, discovered agents by provider, concurrency slot usage, and conversation counts. |
+| `get_status` | Reports server health, version, uptime, discovered agents by provider, concurrency slot usage, worktree allowlist/capacity, and conversation counts. |
 
 ---
 

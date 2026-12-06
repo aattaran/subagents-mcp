@@ -5,7 +5,7 @@
 [![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**零 API 费用，在 Claude Code 和 `claude.ai`（桌面端 + 手机端）里直接调用 DeepSeek、Qwen、GLM（本地 Ollama）、Kimi Code、Google Gemini、ChatGPT Codex 和 Claude。**
+**零 API 费用，在 Claude Code、OpenWorker、Cursor 和 `claude.ai` 里直接调用 DeepSeek、Qwen、GLM（本地 Ollama）、Kimi Code、Google Gemini、ChatGPT Codex 和 Claude，并支持隔离 git worktree 编写与跨家族对抗审查（`v0.4`）。**
 
 ![subagents-mcp demo](screenshots/demo.gif)
 
@@ -35,6 +35,23 @@
 
 ```bash
 claude mcp add subagents -- npx -y github:aattaran/subagents-mcp
+# 如需启用 v0.4 隔离 git worktree 编写与跨家族 diff 审查（默认仍完全只读）：
+claude mcp add subagents -- npx -y github:aattaran/subagents-mcp --allow-repo /path/to/your/repo
+```
+
+### 1b. 接入 OpenWorker (`andrewyng/openworker`)
+
+在 OpenWorker 的 MCP 配置中加入 `subagents-mcp`，即可让 OpenWorker 以 **\$0 API 费用**调用你已订阅的 Claude / Codex / Gemini / Kimi 与本地 Ollama，并自动执行跨家族代码审查：
+
+```json
+{
+  "mcpServers": {
+    "subagents": {
+      "command": "npx",
+      "args": ["-y", "github:aattaran/subagents-mcp", "--allow-repo", "/path/to/your/repo"]
+    }
+  }
+}
 ```
 
 查看本机已自动发现的模型：
@@ -74,12 +91,15 @@ npx -y github:aattaran/subagents-mcp --http --public-url https://<你的tunnel�
 
 | 工具 | 说明 |
 | --- | --- |
-| `list_agents` | 列出本机所有已发现的本地 Ollama 与订阅制 CLI 模型及繁忙状态 |
-| `send_to_agent` | 向指定模型发起新对话或传入 `conversation_id` 继续多轮对话 |
-| `get_reply` | 长轮询获取模型回复（避免长推理导致 MCP 超时；已完成或已取消时立即返回） |
-| `list_conversations` | 按最新优先列出当前与历史会话（支持按 `status` 过滤与 `limit` 限制） |
+| `list_agents` | 列出本机所有已发现的本地 Ollama 与订阅制 CLI 模型（含 `family` 家族标识、`write_capable` 写能力与繁忙状态） |
+| `send_to_agent` | 在空 `0700` 目录中发起只读多轮对话 |
+| `build_in_worktree` | 在独立 `git worktree` 分支中调用可写模型改代码（需 `--allow-repo` 显式授权，绝不改动主工作区；支持用 `conversation_id` 就地修复审查问题） |
+| `review_diff` | 跨家族只读对抗代码审查（支持 `build_conversation_id`、`repo_path` 或直接传 `diff`；自动过滤 `.env*`，默认拒绝同家族互审，返回结构化 `PASS`/`FAIL` 结论） |
+| `remove_worktree` | 安全清理 `build_in_worktree` 创建的隔离 worktree 与 `subagents/*` 分支 |
+| `get_reply` | 长轮询获取模型回复（含构建变更文件列表与审查 `PASS`/`FAIL` 结论） |
+| `list_conversations` | 按最新优先列出当前与历史会话（含 `chat`/`build`/`review` 类型与状态） |
 | `cancel_conversation` | 中止运行中或排队中的会话轮次，立即终止底层子进程/请求并释放并发槽位 |
-| `get_status` | 查看服务健康状态、版本、运行时间、各后端已发现模型数与并发槽位使用情况 |
+| `get_status` | 查看服务健康状态、版本、运行时间、各后端模型数、worktree 授权状态与并发槽位使用情况 |
 
 ---
 

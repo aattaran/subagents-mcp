@@ -19,6 +19,7 @@ import { buildMcpServer } from './mcp-server.js';
 import { savePassphrase } from './oauth.js';
 import { startProxyServer } from './proxy.js';
 import { createRegistry, discoverAllAgents } from './registry.js';
+import { ensureWorktreesDir, resolveAllowedRepos } from './worktree.js';
 
 function parseArgs(argv) {
     const opts = {
@@ -30,6 +31,7 @@ function parseArgs(argv) {
         port: null,
         token: process.env.SUBAGENTS_TOKEN || '',
         publicUrl: process.env.SUBAGENTS_PUBLIC_URL || '',
+        allowRepos: [],
     };
     const requireVal = (flag, next) => {
         if (next === undefined || next.startsWith('-')) throw new Error(`Missing value for ${flag}`);
@@ -41,6 +43,7 @@ function parseArgs(argv) {
         else if (a === '--proxy') opts.proxy = true;
         else if (a === '--list') opts.list = true;
         else if (a === '--set-passphrase') opts.setPassphrase = true;
+        else if (a === '--allow-repo') opts.allowRepos.push(requireVal('--allow-repo', argv[++i]));
         else if (a === '--host') opts.host = requireVal('--host', argv[++i]);
         else if (a === '--port') {
             const port = Number(requireVal('--port', argv[++i]));
@@ -51,7 +54,8 @@ function parseArgs(argv) {
         else if (a === '-h' || a === '--help') {
             console.error([
                 'Usage: subagents-mcp [options]',
-                '  (default)             Run MCP server over stdio (Claude Code / Cursor / Antigravity)',
+                '  (default)             Run MCP server over stdio (Claude Code / Cursor / Antigravity / OpenWorker)',
+                '  --allow-repo <path>   Allow isolated git-worktree builds & repo diff reviews for <path> (repeatable; default is read-only)',
                 '  --proxy               Run local subscription-CLI /v1/messages proxy for local Claude Code CLI',
                 '  --set-passphrase      Set the owner passphrase for claude.ai OAuth 2.1 consent',
                 '  --http                Run Streamable HTTP MCP server',
@@ -123,7 +127,9 @@ async function main() {
     }
 
     const cwd = ensureEmptyCwd(stateDir);
-    const registry = createRegistry({ agents, cwd });
+    const allowedRepos = await resolveAllowedRepos(opts.allowRepos);
+    const worktreesDir = ensureWorktreesDir(stateDir);
+    const registry = createRegistry({ agents, cwd, worktreesDir, allowedRepos });
 
     if (opts.http) {
         if (opts.publicUrl && !fs.existsSync(path.join(stateDir, 'passphrase'))) {

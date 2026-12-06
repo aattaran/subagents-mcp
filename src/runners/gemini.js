@@ -3,7 +3,10 @@
 // with all 7 wildcard permission actions denied in session-only `--settings`.
 
 import { execFile } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import { DEFAULT_TIMEOUT_MS, runSubprocess, subscriptionOnlyEnv } from '../env.js';
+import { buildBwrapArgs, listWorktreeEnvFiles, probeBwrap } from '../worktree.js';
 
 const DISCOVERY_TIMEOUT_MS = 15_000;
 const CLI_TIMEOUT_FRACTION = 0.8;
@@ -141,17 +144,75 @@ export function parseAgyStream({ stdout, stderr, exitCode, killed, aborted, over
     return { ok: false, text: `${String(lastError || `agy exit ${exitCode ?? '?'}: ${errText || '(no output)'}`)}${stdinNote}`, sessionId: conversationId };
 }
 
-export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, agyBin = 'agy', env = process.env, onDelta = null, signal = null }) {
+export function buildAgyWriteSettings(worktreeDir, { stateDir = path.join(os.homedir(), '.local', 'state', 'subagents-mcp') } = {}) {
+    if (!worktreeDir) throw new Error('buildAgyWriteSettings requires worktreeDir');
+    const normWt = path.resolve(worktreeDir);
+    const normState = path.resolve(stateDir);
+    const envFiles = listWorktreeEnvFiles(normWt);
+    return JSON.stringify({
+        toolPermission: 'request-review',
+        permissions: {
+            allow: [
+                `read_file(${normWt}/*)`,
+                `write_file(${normWt}/*)`,
+            ],
+            ask: [],
+            deny: [
+                `read_file(${normState}/*)`,
+                ...envFiles.flatMap((f) => [`read_file(${f})`, `write_file(${f})`]),
+                `write_file(${normWt}/.git)`,
+                'command(*)',
+                'mcp(*)',
+                'execute_url(*)',
+                'download_url(*)',
+                'read_url(*)',
+            ],
+        },
+    });
+}
+
+export async function runGemini({
+    model,
+    cwd,
+    prompt,
+    resumeId,
+    mode = 'chat',
+    repoGitDir = null,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    agyBin = 'agy',
+    env = process.env,
+    onDelta = null,
+    signal = null,
+}) {
+    if (mode !== 'chat' && mode !== 'write') {
+        return { ok: false, text: `Unsupported Gemini runner mode: "${mode}".` };
+    }
     const cliTimeoutSec = Math.max(1, Math.floor((timeoutMs / 1000) * CLI_TIMEOUT_FRACTION));
-    const args = [
+    const settings = mode === 'write' ? buildAgyWriteSettings(cwd) : AGY_SETTINGS;
+    const agyArgs = [
         '--input-format', 'stream-json',
         '--output-format', 'stream-json',
         '--model', model,
-        '--settings', AGY_SETTINGS,
+        '--settings', settings,
         '--print-timeout', `${cliTimeoutSec}s`,
         '--disable-slash-commands',
         ...(resumeId ? ['--conversation', resumeId] : []),
     ];
+
+    let bin = agyBin;
+    let args = agyArgs;
+    if (mode === 'write') {
+        if (!repoGitDir) {
+            return { ok: false, text: 'Gemini write mode requires an isolated git worktree (missing repoGitDir).' };
+        }
+        const bwrap = await probeBwrap({ env });
+        if (!bwrap.ok) {
+            return { ok: false, text: bwrap.error };
+        }
+        bin = 'bwrap';
+        args = buildBwrapArgs({ bin: agyBin, args: agyArgs, worktreeDir: cwd, repoGitDir, env });
+    }
+
     const onStdoutLine = onDelta ? (line) => {
         let ev;
         try { ev = JSON.parse(line); } catch { return; }
@@ -162,7 +223,7 @@ export async function runGemini({ model, cwd, prompt, resumeId, timeoutMs = DEFA
     } : null;
 
     const run = await runSubprocess({
-        bin: agyBin,
+        bin,
         args,
         cwd,
         env,

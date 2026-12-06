@@ -50,12 +50,18 @@ export function parseClaudeOutput({ stdout, stderr, exitCode, killed, aborted, o
     return { ok: true, text, sessionId };
 }
 
-export async function runClaude({ cwd, prompt, resumeId, timeoutMs = DEFAULT_TIMEOUT_MS, claudeBin = 'claude', env = process.env, signal = null }) {
+export async function runClaude({ cwd, prompt, resumeId, mode = 'chat', timeoutMs = DEFAULT_TIMEOUT_MS, claudeBin = 'claude', env = process.env, signal = null }) {
+    if (mode !== 'chat' && mode !== 'write') {
+        return { ok: false, text: `Unsupported Claude runner mode: "${mode}".` };
+    }
+    const permissionArgs = mode === 'write'
+        ? ['--permission-mode', 'acceptEdits', '--disallowedTools', 'Bash,WebFetch,WebSearch']
+        : ['--permission-mode', 'plan'];
     const args = [
         '-p', prompt,
         '--output-format', 'json',
         '--setting-sources', 'project,local',
-        '--permission-mode', 'plan',
+        ...permissionArgs,
         ...(resumeId ? ['--resume', resumeId] : []),
     ];
     const run = await runSubprocess({ bin: claudeBin, args, cwd, env, timeoutMs, signal });

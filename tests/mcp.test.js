@@ -138,7 +138,17 @@ describe('subagents-mcp end-to-end (in-memory & Streamable HTTP)', () => {
         const byName = new Map(tools.map((t) => [t.name, t]));
         assert.deepEqual(
             [...byName.keys()].sort(),
-            ['cancel_conversation', 'get_reply', 'get_status', 'list_agents', 'list_conversations', 'send_to_agent'],
+            [
+                'build_in_worktree',
+                'cancel_conversation',
+                'get_reply',
+                'get_status',
+                'list_agents',
+                'list_conversations',
+                'remove_worktree',
+                'review_diff',
+                'send_to_agent',
+            ],
         );
 
         const listAgentsDesc = byName.get('list_agents').description || '';
@@ -160,7 +170,10 @@ describe('subagents-mcp end-to-end (in-memory & Streamable HTTP)', () => {
         assert.equal(byName.get('get_reply').annotations.readOnlyHint, true);
         assert.equal(byName.get('list_conversations').annotations.readOnlyHint, true);
         assert.equal(byName.get('get_status').annotations.readOnlyHint, true);
+        assert.equal(byName.get('review_diff').annotations.readOnlyHint, true);
         assert.equal(byName.get('send_to_agent').annotations.readOnlyHint, false);
+        assert.equal(byName.get('build_in_worktree').annotations.readOnlyHint, false);
+        assert.equal(byName.get('remove_worktree').annotations.destructiveHint, true);
         assert.equal(byName.get('cancel_conversation').annotations.idempotentHint, true);
     });
 
