@@ -11,6 +11,8 @@ English | [简体中文](README.zh-CN.md)
 
 Pay-per-token API proxies get expensive fast when you already pay for monthly AI subscriptions or run open-weight models locally. From the author of [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+), `subagents-mcp` exposes your locally signed-in subscription CLIs and local Ollama models over the standard **Model Context Protocol (MCP)** so you can select and message DeepSeek, Qwen, Kimi, Gemini, Codex, and Claude side by side with multi-turn session resume.
 
+> **Why multi-model? ([126-run live benchmark](https://aattaran.github.io/agent-orchestration-bench/)):** Across 8 models and 4 providers, pairing a cheap builder (`DeepSeek Flash`) with a cross-family reviewer (`Claude Sonnet` or `Gemini 4 Neon`) ran **2.8× faster** (`1,313s` vs `3,693s`) and caught up to **3× more real bugs** than top-tier builder + cheap reviewer, while beating built-in single-session Orchestrator mode (`0/4` catches, `2.0×` tokens). [Full data & charts →](https://github.com/aattaran/agent-orchestration-bench)
+
 ### `deepclaude` vs `subagents-mcp`
 
 | | [deepclaude](https://github.com/aattaran/deepclaude) | **subagents-mcp** |
@@ -195,6 +197,7 @@ View [subagents-mcp on Glama](https://glama.ai/mcp/servers/aattaran/subagents-mc
 
 ## Built by Ali Attaran
 
+- **126-Run Multi-Model Benchmark:** [Interactive Dashboard](https://aattaran.github.io/agent-orchestration-bench/) · [GitHub Data](https://github.com/aattaran/agent-orchestration-bench) · [Engineering Write-Up](https://zoops.dev/blog/agent-orchestration-bench)
 - **Newsletter (new open-source drops & engineering teardowns):** [Subscribe on Substack](https://alizoops.substack.com)
 - Follow [@aattaran](https://github.com/aattaran) on GitHub or browse all tools & apps at [zoops.dev](https://zoops.dev)
 - Also check out [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+) if you prefer running Claude Code on cheaper API backends

@@ -11,6 +11,8 @@
 
 来自 [deepclaude](https://github.com/aattaran/deepclaude)（★2,200+）作者的全新开源项目：`subagents-mcp` 不需要任何付费 API Key，也不做云端 API 代理。它把你本机已登录的订阅制 CLI 以及本地 Ollama 模型统一封装成标准 **MCP（Model Context Protocol）** 工具，让你在 Claude Code 或 `claude.ai` 里自由切换多模型，并完整保留多轮上下文。
 
+> **为什么要多模型协作？（[126 次实测基准](https://aattaran.github.io/agent-orchestration-bench/)）：** 横跨 4 家厂商 8 个模型的 126 次隔离实测显示，用低价模型写代码（`DeepSeek Flash`）搭配跨家族模型审查（`Claude Sonnet` 或 `Gemini 4 Neon`），比“顶级模型写代码 + 低价模型审查”快 **2.8 倍**（`1,313s` vs `3,693s`），捕获的真实 Bug 多出最高 **3 倍**，且完胜单会话内置 Orchestrator 模式（`0/4` 检出、`2.0×` Token 消耗）。[完整数据与图表 →](https://github.com/aattaran/agent-orchestration-bench)
+
 ---
 
 ## 支持的模型与后端（全部 \$0 API 费用）
@@ -83,6 +85,7 @@ npx -y github:aattaran/subagents-mcp --http --public-url https://<你的tunnel�
 
 ## 作者与生态
 
+- 126 次多模型编排实测：[交互式看板](https://aattaran.github.io/agent-orchestration-bench/) · [GitHub 数据](https://github.com/aattaran/agent-orchestration-bench) · [技术复盘](https://zoops.dev/blog/agent-orchestration-bench)
 - 订阅技术通讯（开源发布与架构复盘）：[Substack](https://alizoops.substack.com) · 全部项目：[zoops.dev](https://zoops.dev)
 - 关注 [@aattaran](https://github.com/aattaran) 获取后续开源多 Agent 工具更新
 - 需要低价 API 后端（DeepSeek / OpenRouter）？查看 [deepclaude](https://github.com/aattaran/deepclaude)（★2,200+）
