@@ -4,6 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/aattaran/subagents-mcp/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![M8ven Verified](https://m8ven.ai/badge/mcp/aattaran-subagents-mcp-ng44n9?variant=verified&v=d0a0d096fdeeccbbd86fc177fe590ff1)](https://m8ven.ai/mcp/aattaran-subagents-mcp-ng44n9?s=readme)
 
 **Use DeepSeek, Qwen, GLM (via local Ollama), Kimi Code, Google Gemini (`agy` + `gemini`), ChatGPT Codex, and Claude inside Claude Code, OpenWorker, Cursor, and `claude.ai` — with \$0 API billing, isolated git-worktree builds, and cross-family adversarial code review.**
 
