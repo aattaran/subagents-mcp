@@ -244,10 +244,10 @@ View [subagents-mcp on Glama](https://glama.ai/mcp/servers/aattaran/subagents-mc
 
 ## Built by Ali Attaran
 
+- **Multi-Model Agent Stack ([ai.zoops.dev](https://ai.zoops.dev)):** [agent-bridge-mcp](https://github.com/aattaran/agent-bridge-mcp) (real-time cross-terminal/IDE MCP mesh + `claude.ai` OAuth 2.1 + Routine `/fire` webhooks) · [vscode-agent-launcher](https://github.com/aattaran/vscode-agent-launcher) (spawn visible interactive agent tabs in VS Code) · [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+)
 - **126-Run Multi-Model Benchmark:** [Interactive Dashboard](https://aattaran.github.io/agent-orchestration-bench/) · [GitHub Data](https://github.com/aattaran/agent-orchestration-bench) · [Engineering Write-Up](https://zoops.dev/blog/agent-orchestration-bench)
 - **Newsletter (new open-source drops & engineering teardowns):** [Subscribe on Substack](https://alizoops.substack.com)
 - Follow [@aattaran](https://github.com/aattaran) on GitHub or browse all tools & apps at [zoops.dev](https://zoops.dev)
-- Also check out [deepclaude](https://github.com/aattaran/deepclaude) (★2,200+) if you prefer running Claude Code on cheaper API backends
 - Vote on which subscription CLI we should add next in [Discussions](https://github.com/aattaran/subagents-mcp/discussions/1) or reach out at `ali@zoops.dev`
 
 ## License
